@@ -22,6 +22,12 @@
     <% end %>
   </h1>
 
+  <% if @form.answering? %>
+    <p class="actions">
+      <a href="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>/edit">Modifier toutes les réponses de cette tentative</a>
+    </p>
+  <% end %>
+
   <dl class="attempt-answers">
     <% @fields.each do |field| %>
       <% answer = @attempt[:answers][field.id] %>

@@ -75,6 +75,41 @@ class Answer
     result_rows
   end
 
+
+  def self.update_attempt(form_id, attempt_id, values)
+    DB.query('START TRANSACTION')
+    begin
+      # Verrouille le formulaire : une clôture concurrente ne peut pas passer
+      # entre le contrôle du statut et l'enregistrement des réponses.
+      form_row = DB.prepare('SELECT status FROM forms WHERE id = ? FOR UPDATE').execute(form_id).first
+      raise ValidationError, 'Exercice introuvable.' unless form_row
+      raise ValidationError, 'Cet exercice est clôturé : modification interdite.' unless form_row['status'] == 'Answering'
+
+      fields = Field.all_for_form(form_id)
+      attempt = result_rows_for_form(form_id).find { |row| row[:id].to_s == attempt_id.to_s }
+      raise ValidationError, 'Tentative introuvable.' unless attempt
+
+      responses = validate_values!(fields, values)
+      statement_update = DB.prepare('UPDATE answers SET answer_content = ? WHERE id = ? AND field_id = ?')
+      statement_insert = DB.prepare('INSERT INTO answers (answer_content, answer_datetime, field_id) VALUES (?, ?, ?)')
+
+      responses.each do |field_id, content|
+        answer = attempt[:answers][field_id]
+        if answer
+          statement_update.execute(content, answer.id, field_id)
+        else
+          statement_insert.execute(content, attempt[:date], field_id)
+        end
+      end
+
+      DB.query('COMMIT')
+      responses.length
+    rescue StandardError
+      DB.query('ROLLBACK')
+      raise
+    end
+  end
+
   def empty?
     @status == 'empty'
   end
