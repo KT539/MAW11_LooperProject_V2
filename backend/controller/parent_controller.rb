@@ -17,7 +17,6 @@ class ParentController < Sinatra::Base
   end
 
   error ValidationError do
-    content_type :text
     status 422
     erb :'error422.html'
   end
