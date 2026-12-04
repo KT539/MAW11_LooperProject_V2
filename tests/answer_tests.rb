@@ -138,7 +138,6 @@ class AnswerTest < Minitest::Test
         Answer.validate_values!([list], field_key => Array.new(input_count + 1, 'Réponse'))
       end
 
-      # Les repères et les séparateurs font aussi partie de la longueur enregistrée.
       values = Array.new(input_count, 'a' * (2000 / input_count))
       assert_raises(ValidationError, "Contenu trop long pour #{input_count} champs") do
         Answer.validate_values!([list], field_key => values)

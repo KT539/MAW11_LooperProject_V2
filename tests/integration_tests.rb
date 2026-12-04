@@ -83,7 +83,7 @@ class ExerciseIntegrationTest < IntegrationTest
     assert_equal 'Closed', Form.find(closed.id).status
   end
 
-  # 5. Les identifiants inconnus, invalides ou d'un autre exercice renvoient 404.
+
   def test_unknown_or_foreign_ids_return_404
     form = create_form('Exercice A', 'Building', ['Question A'])
     other_form = create_form('Exercice B', 'Building', ['Question B'])

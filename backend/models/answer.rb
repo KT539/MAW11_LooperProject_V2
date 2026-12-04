@@ -189,8 +189,6 @@ class Answer
     @status == 'answered_long'
   end
 
-  # Retrouve les valeurs d'une liste enregistrée sous la forme "a) x / b) y".
-  # Chaque valeur est délimitée par le repère suivant, attendu à sa position.
   def list_values(input_count)
     content = @answer_content.to_s
     input_count.times.map do |index|
@@ -204,7 +202,6 @@ class Answer
     end
   end
 
-  # Une liste envoyée sans saisie peut tout de même conserver son gabarit.
   def detail_content
     return if empty? && @answer_content.to_s.match?(/\A[[:space:]]*\z/)
 
