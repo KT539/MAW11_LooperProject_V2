@@ -1,4 +1,6 @@
 class Answer
+  MAX_CONTENT_LENGTH = 2000
+
   attr_reader :id, :field_id, :answer_content, :answer_datetime, :status
 
   def initialize(attributes)
@@ -10,8 +12,23 @@ class Answer
   end
 
   def self.all_for_form(form_id)
-    rows = DB.prepare('SELECT answers.id, answers.field_id, answers.answer_content, answers.answer_datetime, answers.status FROM answers INNER JOIN fields ON fields.id = answers.field_id WHERE fields.form_id = ? ORDER BY answers.answer_datetime IS NULL, answers.answer_datetime, answers.id').execute(form_id)
-    rows.map { |row| Answer.new(row) }
+    rows = DB.prepare(<<~SQL).execute(form_id)
+      SELECT answers.id, answers.field_id, answers.answer_content, answers.answer_datetime,
+             answers.status, answers.nb_input, fields.type AS field_type
+      FROM answers
+      INNER JOIN fields ON fields.id = answers.field_id
+      WHERE fields.form_id = ?
+      ORDER BY answers.answer_datetime IS NULL, answers.answer_datetime, answers.id
+    SQL
+    rows.map do |row|
+      # Le gabarit seul est une réponse vide, même si la chaîne contient ses repères.
+      if row['field_type'] == 'single_line_list'
+        content_without_spaces = row['answer_content'].to_s.gsub(/[[:space:]]+/, '')
+        empty_template = format_list([], row.fetch('nb_input')).delete(' ')
+        row['status'] = 'empty' if content_without_spaces == empty_template
+      end
+      Answer.new(row)
+    end
   end
 
   def self.validate_values!(fields, values)
@@ -23,12 +40,11 @@ class Answer
 
     responses = fields.map do |field|
       value = values[field.id.to_s]
+      content = content_for(field, value)
 
-      raise ValidationError, 'Réponse invalide.' unless value.nil? || value.is_a?(String)
-
-      content = value.to_s
-
-      raise ValidationError, 'Une réponse ne doit pas dépasser 250 caractères.' if content.length > 250
+      if content.length > MAX_CONTENT_LENGTH
+        raise ValidationError, "Une réponse ne doit pas dépasser #{MAX_CONTENT_LENGTH} caractères."
+      end
 
       [field.id, content]
     end
@@ -36,16 +52,41 @@ class Answer
     responses
   end
 
+  def self.content_for(field, value)
+    if field.single_line_list?
+      lines = value.is_a?(Array) ? value : [value].compact
+      unless lines.length <= field.nb_input &&
+             lines.all? { |line| line.is_a?(String) && !line.match?(/[\r\n]/) }
+        raise ValidationError, 'Liste de réponses invalide.'
+      end
+
+      return format_list(lines, field.nb_input)
+    end
+
+    raise ValidationError, 'Réponse invalide.' unless value.nil? || value.is_a?(String)
+
+    value.to_s
+  end
+
+  def self.format_list(lines, input_count)
+    input_count.times.map do |index|
+      letter = ('a'.ord + index).chr
+      "#{letter}) #{lines[index]}"
+    end.join(' / ')
+  end
+  private_class_method :content_for, :format_list
+
   def self.create_for_form(form_id, values)
     fields = Field.all_for_form(form_id)
     responses = validate_values!(fields, values)
+    input_counts = fields.to_h { |field| [field.id, field.nb_input] }
 
     submitted_at = Time.now
     DB.query('START TRANSACTION')
     begin
-      statement = DB.prepare('INSERT INTO answers (answer_content, answer_datetime, field_id) VALUES (?, ?, ?)')
+      statement = DB.prepare('INSERT INTO answers (answer_content, answer_datetime, field_id, nb_input) VALUES (?, ?, ?, ?)')
       responses.each do |field_id, content|
-        statement.execute(content, submitted_at, field_id)
+        statement.execute(content, submitted_at, field_id, input_counts.fetch(field_id))
       end
       DB.query('COMMIT')
     rescue StandardError
@@ -99,12 +140,14 @@ class Answer
       # Nouvelle date de modification
       submitted_at = Time.now
 
+      input_counts = fields.to_h { |field| [field.id, field.nb_input] }
+
       statement_update = DB.prepare(
-        'UPDATE answers SET answer_content = ?, answer_datetime = ? WHERE id = ? AND field_id = ?'
+        'UPDATE answers SET answer_content = ?, answer_datetime = ?, nb_input = ? WHERE id = ? AND field_id = ?'
       )
 
       statement_insert = DB.prepare(
-        'INSERT INTO answers (answer_content, answer_datetime, field_id) VALUES (?, ?, ?)'
+        'INSERT INTO answers (answer_content, answer_datetime, field_id, nb_input) VALUES (?, ?, ?, ?)'
       )
 
       responses.each do |field_id, content|
@@ -114,6 +157,7 @@ class Answer
           statement_update.execute(
             content,
             submitted_at,
+            input_counts.fetch(field_id),
             answer.id,
             field_id
           )
@@ -121,7 +165,8 @@ class Answer
           statement_insert.execute(
             content,
             submitted_at,
-            field_id
+            field_id,
+            input_counts.fetch(field_id)
           )
         end
       end
@@ -142,6 +187,28 @@ class Answer
 
   def long?
     @status == 'answered_long'
+  end
+
+  # Retrouve les valeurs d'une liste enregistrée sous la forme "a) x / b) y".
+  # Chaque valeur est délimitée par le repère suivant, attendu à sa position.
+  def list_values(input_count)
+    content = @answer_content.to_s
+    input_count.times.map do |index|
+      prefix = "#{('a'.ord + index).chr}) "
+      start = content.start_with?(prefix) ? prefix.length : 0
+      next_marker = " / #{('a'.ord + index + 1).chr}) "
+      stop = index < input_count - 1 ? content.index(next_marker, start) : nil
+      value = stop ? content[start...stop] : content[start..]
+      content = stop ? content[(stop + 3)..] : ''
+      value.to_s
+    end
+  end
+
+  # Une liste envoyée sans saisie peut tout de même conserver son gabarit.
+  def detail_content
+    return if empty? && @answer_content.to_s.match?(/\A[[:space:]]*\z/)
+
+    @answer_content
   end
 end
 

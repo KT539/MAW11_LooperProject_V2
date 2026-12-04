@@ -190,7 +190,40 @@ select:focus {
   background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="#9b4dca" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625"/></svg>');
 }
 
-label {
+@supports selector(:has(*)) {
+  .field-editor:not(:has(#field_value_kind option[value='single_line_list']:checked)) .field-list-size {
+    display: none;
+  }
+}
+
+.list-answer {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.list-answer ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list-answer li {
+  display: grid;
+  grid-template-columns: 1.8rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.list-answer li > label,
+.list-answer li > input {
+  margin: 0;
+}
+
+label,
+.list-answer legend {
   display: block;
   font-size: 1.6rem;
   font-weight: 700;

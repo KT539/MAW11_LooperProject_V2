@@ -41,15 +41,18 @@
         </tbody>
       </table>
 
-      <form action="/exercises/<%= h(@form_id) %>/complete" method="post"
-            onsubmit="return confirm('Are you sure? You will no longer be able to edit this exercise.');">
-        <button class="button" type="submit"><i class="fa fa-comment"></i> Complete and be ready for answers</button>
-      </form>
+      <details>
+        <summary class="button"><i class="fa fa-comment"></i> Complete and be ready for answers</summary>
+        <form action="/exercises/<%= h(@form_id) %>/complete" method="post">
+          <p>Are you sure? You will no longer be able to edit this exercise.</p>
+          <button type="submit">Confirm</button>
+        </form>
+      </details>
     </section>
 
     <section class="column">
       <h1>New Field</h1>
-      <form action="/exercises/<%= h(@form_id) %>/fields" method="post">
+      <form action="/exercises/<%= h(@form_id) %>/fields" method="post" class="field-editor">
         <div class="field">
           <label for="field_label">Label</label>
           <input type="text" name="field[label]" id="field_label" maxlength="50" required />
@@ -60,6 +63,15 @@
           <select name="field[value_kind]" id="field_value_kind">
             <% FIELD_TYPES.each do |kind| %>
               <option<%= ' selected="selected"' if kind == FIELD_TYPES.first %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option>
+            <% end %>
+          </select>
+        </div>
+
+        <div class="field field-list-size">
+          <label for="field_nb_input">Number of inputs (List of single lines)</label>
+          <select name="field[nb_input]" id="field_nb_input">
+            <% (1..Field::MAX_LIST_INPUTS).each do |count| %>
+              <option value="<%= count %>"><%= count %></option>
             <% end %>
           </select>
         </div>

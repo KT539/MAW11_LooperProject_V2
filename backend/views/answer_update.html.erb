@@ -29,18 +29,37 @@
       <% answer = @attempt[:answers][field.id] %>
       <% content = answer ? answer.answer_content.to_s : '' %>
       <div class="field">
-        <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
-        <% if field.type == 'single_line' %>
-          <input type="text"
-                 name="answers[<%= h(field.id) %>]"
-                 id="answer_<%= h(field.id) %>"
-                 maxlength="250"
-                 value="<%= h(content) %>" />
+        <% if field.single_line_list? %>
+          <% list_values = answer ? answer.list_values(field.nb_input) : [] %>
+          <fieldset class="list-answer">
+            <legend><%= h(field.label) %></legend>
+            <ol role="list">
+              <% field.nb_input.times do |index| %>
+                <% input_id = "answer_#{field.id}_#{index + 1}" %>
+                <li>
+                  <label for="<%= h(input_id) %>"><%= ('a'.ord + index).chr %>)</label>
+                  <input type="text" name="answers[<%= h(field.id) %>][]"
+                         id="<%= h(input_id) %>"
+                         maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
+                         value="<%= h(list_values[index]) %>" />
+                </li>
+              <% end %>
+            </ol>
+          </fieldset>
         <% else %>
-          <textarea name="answers[<%= h(field.id) %>]"
-                    id="answer_<%= h(field.id) %>"
-                    maxlength="250"
-                    rows="2"><%= h(content) %></textarea>
+          <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
+          <% if field.type == 'single_line' %>
+            <input type="text"
+                   name="answers[<%= h(field.id) %>]"
+                   id="answer_<%= h(field.id) %>"
+                   maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
+                   value="<%= h(content) %>" />
+          <% else %>
+            <textarea name="answers[<%= h(field.id) %>]"
+                      id="answer_<%= h(field.id) %>"
+                      maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
+                      rows="2"><%= h(content) %></textarea>
+          <% end %>
         <% end %>
       </div>
     <% end %>

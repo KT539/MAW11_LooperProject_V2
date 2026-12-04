@@ -33,7 +33,7 @@
             <th scope="row">
               <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:attempt_id]) %>"><%= h(answer.answer_datetime.strftime('%Y-%m-%d %H:%M:%S UTC')) %></a>
             </th>
-            <td><%= h(answer.answer_content) unless answer.empty? %></td>
+            <td><%= h(answer.detail_content) %></td>
           </tr>
         <% end %>
       </tbody>

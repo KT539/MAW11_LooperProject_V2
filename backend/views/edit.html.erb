@@ -16,7 +16,7 @@
 <main class="container">
   <h1>Editing Field</h1>
 
-  <form action="/exercises/<%= h(@form_id) %>/fields/<%= h(@field_id) %>/update" method="post">
+  <form action="/exercises/<%= h(@form_id) %>/fields/<%= h(@field_id) %>/update" method="post" class="field-editor">
     <div class="field">
       <label for="field_label">Label</label>
       <input type="text" value="<%= h(@field.label) %>" name="field[label]" id="field_label" maxlength="50" required />
@@ -27,6 +27,15 @@
       <select name="field[value_kind]" id="field_value_kind">
         <% FIELD_TYPES.each do |kind| %>
           <option<%= ' selected="selected"' if kind == @field.type %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option>
+        <% end %>
+      </select>
+    </div>
+
+    <div class="field field-list-size">
+      <label for="field_nb_input">Number of inputs (List of single lines)</label>
+      <select name="field[nb_input]" id="field_nb_input">
+        <% (1..Field::MAX_LIST_INPUTS).each do |count| %>
+          <option value="<%= count %>"<%= ' selected="selected"' if count == @field.nb_input %>><%= count %></option>
         <% end %>
       </select>
     </div>

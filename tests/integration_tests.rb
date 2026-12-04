@@ -52,7 +52,7 @@ class ExerciseIntegrationTest < IntegrationTest
 
     form = create_form('Anglais', 'Answering', ['Traduction de « chat »', 'Traduction de « chien »'])
     first_field, second_field = form.fields
-    post "/exercises/#{form.id}/fulfillments", answers: { first_field.id.to_s => 'cat', second_field.id.to_s => 'a' * 251 }
+    post "/exercises/#{form.id}/fulfillments", answers: { first_field.id.to_s => 'cat', second_field.id.to_s => 'a' * (Answer::MAX_CONTENT_LENGTH + 1) }
     assert_equal 422, last_response.status
     assert_equal 0, count('answers')
   end

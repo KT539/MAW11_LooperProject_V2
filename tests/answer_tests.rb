@@ -75,19 +75,74 @@ class AnswerTest < Minitest::Test
 
   def test_answer_at_maximum_length
     values = {
-      '1' => 'a' * 250
+      '1' => 'é' * 2000
     }
 
-    assert_equal 250, Answer.validate_values!(@fields, values)[0][1].length
+    assert_equal 2000, Answer.validate_values!(@fields, values)[0][1].length
   end
 
   def test_answer_too_long
     values = {
-      '1' => 'a' * 251
+      '1' => 'é' * 2001
     }
 
     assert_raises(ValidationError) do
       Answer.validate_values!(@fields, values)
+    end
+  end
+
+  def test_list_answers_keep_order_and_empty_positions
+    values = ['Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix']
+    labels = %w[a) b) c) d) e) f) g) h) i) j)]
+
+    (1..10).each do |input_count|
+      list = Field.new('id' => 42, 'type' => 'single_line_list', 'nb_input' => input_count)
+      field_key = list.id.to_s
+      selected_labels = labels.take(input_count)
+      selected_values = values.take(input_count)
+      full_content = selected_labels.zip(selected_values).map { |label, value| "#{label} #{value}" }.join(' / ')
+      empty_slots = selected_labels.map { |label| "#{label} " }
+      partial_content = ['a) Hello', *empty_slots.drop(1)].join(' / ')
+      empty_content = empty_slots.join(' / ')
+
+      assert_equal [[list.id, full_content]], Answer.validate_values!([list], field_key => selected_values), "Réponse complète avec #{input_count} champs"
+      assert_equal [[list.id, partial_content]], Answer.validate_values!([list], field_key => ['Hello']), "Réponse partielle avec #{input_count} champs"
+      assert_equal [[list.id, empty_content]], Answer.validate_values!([list], field_key => Array.new(input_count, '')), "Réponse vide avec #{input_count} champs"
+      assert_equal [[list.id, empty_content]], Answer.validate_values!([list], {}), "Réponse absente avec #{input_count} champs"
+    end
+  end
+
+  def test_list_answers_keep_a_blank_between_two_answers
+    list = Field.new('id' => 42, 'type' => 'single_line_list', 'nb_input' => 3)
+
+    result = Answer.validate_values!([list], list.id.to_s => ['Premier', '', 'Dernier'])
+
+    assert_equal [[list.id, 'a) Premier / b)  / c) Dernier']], result
+  end
+
+  def test_list_answers_keep_values_in_the_last_slots
+    list = Field.new('id' => 42, 'type' => 'single_line_list', 'nb_input' => 10)
+    values = ['', '', '', '', '', '', '', 'Huit', '', 'Dix']
+
+    result = Answer.validate_values!([list], list.id.to_s => values)
+
+    assert_equal [[list.id, 'a)  / b)  / c)  / d)  / e)  / f)  / g)  / h) Huit / i)  / j) Dix']], result
+  end
+
+  def test_list_answers_respect_input_count_and_combined_length
+    (1..10).each do |input_count|
+      list = Field.new('id' => 42, 'type' => 'single_line_list', 'nb_input' => input_count)
+      field_key = list.id.to_s
+
+      assert_raises(ValidationError, "Trop de valeurs pour #{input_count} champs") do
+        Answer.validate_values!([list], field_key => Array.new(input_count + 1, 'Réponse'))
+      end
+
+      # Les repères et les séparateurs font aussi partie de la longueur enregistrée.
+      values = Array.new(input_count, 'a' * (2000 / input_count))
+      assert_raises(ValidationError, "Contenu trop long pour #{input_count} champs") do
+        Answer.validate_values!([list], field_key => values)
+      end
     end
   end
 
@@ -96,6 +151,15 @@ class AnswerTest < Minitest::Test
 
     assert answer.empty?
     refute answer.long?
+    assert_nil answer.detail_content
+  end
+
+  def test_empty_list_shows_its_stored_template_in_details
+    template = 'a)  / b)  / c)  / d)  / e)  / f)  / g)  / h)  / i)  / j) '
+    answer = Answer.new('status' => 'empty', 'answer_content' => template)
+
+    assert answer.empty?
+    assert_equal template, answer.detail_content
   end
 
   def test_long_answer
@@ -110,6 +174,26 @@ class AnswerTest < Minitest::Test
 
     refute answer.long?
     refute answer.empty?
+  end
+
+  def test_list_values_reads_back_stored_list
+    answer = Answer.new('answer_content' => 'a) Premier / b)  / c) Dernier')
+
+    assert_equal ['Premier', '', 'Dernier'], answer.list_values(3)
+  end
+
+  def test_list_values_round_trip_with_validate_values
+    list = Field.new('id' => 42, 'type' => 'single_line_list', 'nb_input' => 4)
+    values = ['Un / deux', '', 'c) piège', 'Fin']
+    content = Answer.validate_values!([list], '42' => values)[0][1]
+
+    assert_equal values, Answer.new('answer_content' => content).list_values(4)
+  end
+
+  def test_list_values_of_plain_text_goes_in_first_slot
+    answer = Answer.new('answer_content' => 'Ancienne réponse')
+
+    assert_equal ['Ancienne réponse', '', ''], answer.list_values(3)
   end
 
   def test_explicit_nil_answer_becomes_empty_string

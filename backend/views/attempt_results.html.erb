@@ -33,12 +33,12 @@
 
   <dl class="attempt-answers">
     <% @fields.each do |field| %>
-      <% answer = @attempt[:answers][field.id] %>
+      <% content = @attempt[:answers][field.id]&.detail_content %>
       <dt><%= h(field.label) %></dt>
-      <% if answer.nil? || answer.empty? %>
-        <dd><em>Aucune réponse</em></dd>
+      <% if content %>
+        <dd class="attempt-answer-content"><%= h(content) %></dd>
       <% else %>
-        <dd class="attempt-answer-content"><%= h(answer.answer_content) %></dd>
+        <dd><em>Aucune réponse</em></dd>
       <% end %>
     <% end %>
   </dl>
