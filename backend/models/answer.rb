@@ -25,10 +25,7 @@ class Answer
 
     responses = fields.map do |field|
       value = values[field.id.to_s]
-
-      raise ValidationError, 'Réponse invalide.' unless value.nil? || value.is_a?(String)
-
-      content = value.to_s
+      content = content_for(field, value)
 
       if content.length > MAX_CONTENT_LENGTH
         raise ValidationError, "Une réponse ne doit pas dépasser #{MAX_CONTENT_LENGTH} caractères."
@@ -40,16 +37,38 @@ class Answer
     responses
   end
 
+  def self.content_for(field, value)
+    return '' if value.nil?
+
+    if field.single_line_list?
+      lines = value.is_a?(String) ? [value] : value
+      unless lines.is_a?(Array) && lines.length <= field.nb_input &&
+             lines.all? { |line| line.is_a?(String) && !line.match?(/[\r\n]/) }
+        raise ValidationError, 'Liste de réponses invalide.'
+      end
+
+      return '' if lines.all?(&:empty?)
+
+      return lines.join("\n")
+    end
+
+    raise ValidationError, 'Réponse invalide.' unless value.is_a?(String)
+
+    value
+  end
+  private_class_method :content_for
+
   def self.create_for_form(form_id, values)
     fields = Field.all_for_form(form_id)
     responses = validate_values!(fields, values)
+    input_counts = fields.to_h { |field| [field.id, field.nb_input] }
 
     submitted_at = Time.now
     DB.query('START TRANSACTION')
     begin
-      statement = DB.prepare('INSERT INTO answers (answer_content, answer_datetime, field_id) VALUES (?, ?, ?)')
+      statement = DB.prepare('INSERT INTO answers (answer_content, answer_datetime, field_id, nb_input) VALUES (?, ?, ?, ?)')
       responses.each do |field_id, content|
-        statement.execute(content, submitted_at, field_id)
+        statement.execute(content, submitted_at, field_id, input_counts.fetch(field_id))
       end
       DB.query('COMMIT')
     rescue StandardError

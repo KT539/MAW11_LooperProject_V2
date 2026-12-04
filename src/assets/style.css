@@ -139,6 +139,7 @@ input[type='submit']:hover {
 }
 
 input[type='text'],
+input[type='number'],
 textarea,
 select {
   -webkit-appearance: none;
@@ -155,6 +156,7 @@ select {
 }
 
 input[type='text']:focus,
+input[type='number']:focus,
 textarea:focus,
 select:focus {
   border-color: #9b4dca;
@@ -190,7 +192,15 @@ select:focus {
   background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="#9b4dca" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625"/></svg>');
 }
 
-label {
+.list-answer {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+label,
+.list-answer legend {
   display: block;
   font-size: 1.6rem;
   font-weight: 700;

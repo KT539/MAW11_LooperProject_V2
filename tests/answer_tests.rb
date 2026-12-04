@@ -90,6 +90,20 @@ class AnswerTest < Minitest::Test
     end
   end
 
+  def test_list_answers_keep_order_and_empty_positions
+    list = Field.new('id' => 3, 'type' => 'single_line_list', 'nb_input' => 3)
+
+    assert_equal [[3, "Premier\n\nDernier"]], Answer.validate_values!([list], '3' => ['Premier', '', 'Dernier'])
+    assert_equal [[3, '']], Answer.validate_values!([list], '3' => ['', '', ''])
+  end
+
+  def test_list_answers_respect_input_count_and_combined_length
+    list = Field.new('id' => 3, 'type' => 'single_line_list', 'nb_input' => 2)
+
+    assert_raises(ValidationError) { Answer.validate_values!([list], '3' => ['Un', 'Deux', 'Trois']) }
+    assert_raises(ValidationError) { Answer.validate_values!([list], '3' => ['a' * 1000, 'b' * 1000]) }
+  end
+
   def test_empty_answer
     answer = Answer.new('status' => 'empty')
 

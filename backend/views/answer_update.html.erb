@@ -19,11 +19,26 @@
   <form action="/exercises/<%= h(@form_id) %>/fulfillments" method="post" class="fulfillment-form">
     <% @fields.each do |field| %>
       <div class="field">
-        <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
-        <% if field.type == 'single_line' %>
-          <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" />
+        <% if field.single_line_list? %>
+          <fieldset class="list-answer">
+            <legend><%= h(field.label) %></legend>
+            <% if field.nb_input > 1 %>
+              <small>Up to <%= Answer::MAX_CONTENT_LENGTH %> characters in total.</small>
+            <% end %>
+            <% field.nb_input.times do |index| %>
+              <input type="text" name="answers[<%= h(field.id) %>][]"
+                     id="answer_<%= h(field.id) %>_<%= index + 1 %>"
+                     aria-label="Answer <%= index + 1 %> of <%= field.nb_input %>"
+                     maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" />
+            <% end %>
+          </fieldset>
         <% else %>
-          <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2"></textarea>
+          <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
+          <% if field.type == 'single_line' %>
+            <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" />
+          <% else %>
+            <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2"></textarea>
+          <% end %>
         <% end %>
       </div>
     <% end %>

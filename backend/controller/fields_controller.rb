@@ -12,7 +12,8 @@ class FieldsController < ParentController
     form = find_form!
     label = params.dig('field', 'label')
     value_kind = params.dig('field', 'value_kind')
-    Field.create(label, value_kind, form.id)
+    nb_input = params.dig('field', 'nb_input')
+    Field.create(label, value_kind, form.id, nb_input)
 
     redirect "/exercises/#{form.id}/fields"
   end
@@ -30,7 +31,8 @@ class FieldsController < ParentController
     field = find_field!(form)
     label = params.dig('field', 'label')
     value_kind = params.dig('field', 'value_kind')
-    field.update(label, value_kind)
+    nb_input = params.dig('field', 'nb_input') || field.nb_input
+    field.update(label, value_kind, nb_input)
 
     redirect "/exercises/#{form.id}/fields"
   end

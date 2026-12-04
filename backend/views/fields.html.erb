@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <title>ExerciseLooper</title>
   <link rel="stylesheet" href="/assets/style.css" />
+  <script src="/assets/field-list-size.js" defer></script>
 </head>
 <body>
 <header class="heading managing">
@@ -62,6 +63,12 @@
               <option<%= ' selected="selected"' if kind == FIELD_TYPES.first %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option>
             <% end %>
           </select>
+        </div>
+
+        <div class="field" id="field_list_size" hidden>
+          <label for="field_nb_input">Number of inputs</label>
+          <input type="number" name="field[nb_input]" id="field_nb_input"
+                 min="1" max="<%= Field::MAX_LIST_INPUTS %>" step="1" value="1" required disabled />
         </div>
 
         <div class="actions">
