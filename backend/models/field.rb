@@ -1,5 +1,5 @@
 class Field
-  MAX_LIST_INPUTS = 50
+  MAX_LIST_INPUTS = 10
 
   attr_reader :id, :label, :type, :form_id, :nb_input
 
