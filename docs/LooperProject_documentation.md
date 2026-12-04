@@ -300,6 +300,26 @@ Les tests couvrent principalement trois modèles suivants :
 
 Les tests vérifient également certains comportements des modèles, comme la conversion des valeurs nil en chaînes vides et la distinction entre les réponses vides et les réponses dépassant 100 caractères. Lorsqu'une donnée ne respecte pas les règles définies, le modèle déclenche une ValidationError. Les tests permettent ainsi de s'assurer que les données invalides sont correctement rejetées.
 
+**Tests d'intégration**
+
+En complément des tests unitaires, des tests d'intégration vérifient le fonctionnement de l'application dans son ensemble : requête HTTP, route Sinatra, modèle, base de données MySQL et rendu de la vue. Ils utilisent Minitest avec la gem rack-test, qui envoie des requêtes directement à l'application (chargée depuis `config.ru`) sans démarrer de serveur.
+
+Ces tests s'exécutent sur une base de données dédiée, distincte de la base de développement. Son nom est celui de `DB_DATABASE` suivi de `_test` (par exemple `MAW11_Looper_RGK_test`). Elle est recréée automatiquement à chaque lancement à partir de `docs/db/db_create.sql`, et ses tables sont vidées avant chaque test. Par sécurité, les tests refusent de s'exécuter si le nom de la base ne se termine pas par `_test`. L'utilisateur MySQL défini dans le fichier `.env` doit donc avoir le droit de créer et de supprimer des bases de données.
+
+Les tests couvrent les scénarios principaux suivants :
+
+- Parcours complet d'un exercice : création, ajout d'un champ, passage en `Answering`, envoi d'une réponse et enregistrement de celle-ci en base.
+
+- Affichage des résultats : les pages de résultats d'un exercice et d'une tentative s'affichent correctement avec les réponses enregistrées.
+
+- Données invalides : un titre vide ou une réponse trop longue renvoie une erreur 422, sans qu'aucune donnée ne soit enregistrée.
+
+- Respect des statuts : un exercice n'accepte des réponses qu'en `Answering`, et ses champs ne peuvent être ajoutés ou modifiés qu'en `Building`. Dans les autres cas, l'application renvoie une erreur 404.
+
+- Identifiants invalides : un exercice inexistant, un identifiant non numérique ou un champ appartenant à un autre exercice renvoie une erreur 404, sans modification des données.
+
+- Suppression en cascade : la suppression d'un exercice entraîne celle de ses champs et de ses réponses, sans affecter les autres exercices.
+
 **Exécution des tests :**
 
 Les tests peuvent être exécutés avec les commandes suivantes depuis la racine du projet :
@@ -312,4 +332,7 @@ bundle exec ruby -Itest tests/field_tests.rb
 ```  
 ```
 bundle exec ruby -Itest tests/answer_tests.rb
+```
+```
+bundle exec ruby -Itest tests/integration_tests.rb
 ```
