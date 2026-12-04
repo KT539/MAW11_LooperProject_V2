@@ -50,6 +50,12 @@ class Form
     @status == 'Answering'
   end
 
+  def complete
+    raise ValidationError, 'Ajoutez au moins un champ avant de publier l\'exercice.' if @fields_count.zero?
+
+    update_status('Answering')
+  end
+
   def update_status(status)
     raise ValidationError, 'Statut invalide.' unless %w[Building Answering Closed].include?(status)
 

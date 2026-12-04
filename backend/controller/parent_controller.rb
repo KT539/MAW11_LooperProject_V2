@@ -17,7 +17,6 @@ class ParentController < Sinatra::Base
   end
 
   error ValidationError do
-    content_type :text
     status 422
     erb :'error422.html'
   end
@@ -32,6 +31,13 @@ class ParentController < Sinatra::Base
 
     form = Form.find(form_id)
     halt 404, 'Exercice introuvable.' unless form
+    form
+  end
+
+  # sends a 404 error if the exercise isn't in an authorized status
+  def find_form_with_status!(*statuses, message: 'Exercice introuvable.')
+    form = find_form!
+    halt 404, message unless statuses.include?(form.status)
     form
   end
 

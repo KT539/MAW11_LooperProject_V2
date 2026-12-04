@@ -1,0 +1,125 @@
+require_relative 'integration_helper'
+
+class ExerciseIntegrationTest < IntegrationTest
+
+
+  def test_full_exercise_lifecycle
+    post '/traitement', exercise: { title: 'Géographie' }
+    assert last_response.redirect?
+    form = Form.all.last
+    assert_equal 'Géographie', form.name
+    assert_equal "/exercises/#{form.id}/fields", URI(last_response.location).path
+
+    post "/exercises/#{form.id}/fields", field: { label: 'Capitale de la Suisse', value_kind: 'single_line' }
+    follow_redirect!
+    assert last_response.ok?
+    assert_includes last_response.body, 'Capitale de la Suisse'
+
+    post "/exercises/#{form.id}/complete"
+    assert_equal 'Answering', Form.find(form.id).status
+
+    field = Form.find(form.id).fields.first
+    post "/exercises/#{form.id}/fulfillments", answers: { field.id.to_s => 'Berne' }
+    assert last_response.redirect?
+
+    answer = Answer.all_for_form(form.id).first
+    assert_equal 'Berne', answer.answer_content
+    assert_equal field.id, answer.field_id
+  end
+
+
+  def test_results_pages_display_answers
+    form = create_form('Histoire', 'Answering', ['Année de la bataille de Marignan'])
+    field = form.fields.first
+    Answer.create_for_form(form.id, field.id.to_s => '1515')
+
+    get "/exercises/#{form.id}/results"
+    assert last_response.ok?
+    assert_includes last_response.body, 'Année de la bataille de Marignan'
+    refute_includes last_response.body, 'Aucune réponse enregistrée'
+
+    attempt_id = form.result_rows.first[:id]
+    get "/exercises/#{form.id}/results/#{attempt_id}"
+    assert last_response.ok?
+    assert_includes last_response.body, '1515'
+  end
+
+
+  def test_invalid_data_returns_422_and_saves_nothing
+    post '/traitement', exercise: { title: '' }
+    assert_equal 422, last_response.status
+    assert_equal 0, count('forms')
+
+    form = create_form('Anglais', 'Answering', ['Traduction de « chat »', 'Traduction de « chien »'])
+    first_field, second_field = form.fields
+    post "/exercises/#{form.id}/fulfillments", answers: { first_field.id.to_s => 'cat', second_field.id.to_s => 'a' * 251 }
+    assert_equal 422, last_response.status
+    assert_equal 0, count('answers')
+  end
+
+
+  def test_actions_respect_exercise_status
+    building = create_form('En construction', 'Building', ['Question'])
+    answering = create_form('En réponse', 'Answering', ['Question'])
+    closed = create_form('Fermé', 'Closed', ['Question'])
+
+    [building, closed].each do |form|
+      post "/exercises/#{form.id}/fulfillments", answers: { form.fields.first.id.to_s => 'Réponse' }
+      assert_equal 404, last_response.status, "réponse acceptée pour un exercice #{form.status}"
+    end
+    assert_equal 0, count('answers')
+
+    [answering, closed].each do |form|
+      get "/exercises/#{form.id}/fields"
+      assert_equal 404, last_response.status, "page des champs affichée pour un exercice #{form.status}"
+
+      post "/exercises/#{form.id}/fields", field: { label: 'Nouvelle', value_kind: 'single_line' }
+      assert_equal 404, last_response.status, "champ ajouté à un exercice #{form.status}"
+    end
+    assert_equal 3, count('fields')
+
+    post "/exercises/#{closed.id}/complete"
+    assert_equal 404, last_response.status
+    assert_equal 'Closed', Form.find(closed.id).status
+  end
+
+  # 5. Les identifiants inconnus, invalides ou d'un autre exercice renvoient 404.
+  def test_unknown_or_foreign_ids_return_404
+    form = create_form('Exercice A', 'Building', ['Question A'])
+    other_form = create_form('Exercice B', 'Building', ['Question B'])
+    other_field = other_form.fields.first
+
+    get '/exercises/999/results'
+    assert_equal 404, last_response.status
+
+    get '/exercises/abc/fields'
+    assert_equal 404, last_response.status
+
+    get "/exercises/#{form.id}/fields/#{other_field.id}/edit"
+    assert_equal 404, last_response.status
+
+    post "/exercises/#{form.id}/fields/#{other_field.id}/update", field: { label: 'Piratée', value_kind: 'single_line' }
+    assert_equal 404, last_response.status
+    assert_equal 'Question B', Field.find(other_field.id, other_form.id).label
+  end
+
+
+  def test_deleting_exercise_deletes_fields_and_answers
+    form = create_form('À supprimer', 'Answering', ['Question 1', 'Question 2'])
+    field_ids = form.fields.map { |field| field.id.to_s }
+    Answer.create_for_form(form.id, field_ids.to_h { |id| [id, 'Réponse'] })
+    form.update_status('Closed')
+
+    kept_form = create_form('À garder', 'Building', ['Question gardée'])
+
+    post "/exercises/#{form.id}/delete"
+    assert last_response.redirect?
+
+    assert_nil Form.find(form.id)
+    assert_equal 1, count('forms')
+    assert_equal 1, count('fields')
+    assert_equal 0, count('answers')
+    assert_equal 'Question gardée', kept_form.fields.first.label
+  end
+
+end
