@@ -22,7 +22,9 @@
       <tr>
         <th scope="col">Take</th>
         <% @fields.each do |field| %>
-          <th scope="col"><%= h(field.label) %></th>
+          <th scope="col">
+            <a href="/exercises/<%= h(@form_id) %>/results/fields/<%= h(field.id) %>"><%= h(field.label) %></a>
+          </th>
         <% end %>
       </tr>
       </thead>

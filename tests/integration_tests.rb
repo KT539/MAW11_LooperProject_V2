@@ -37,10 +37,16 @@ class ExerciseIntegrationTest < IntegrationTest
     assert last_response.ok?
     assert_includes last_response.body, 'Année de la bataille de Marignan'
     refute_includes last_response.body, 'Aucune réponse enregistrée'
+    assert_includes last_response.body, "/exercises/#{form.id}/results/fields/#{field.id}"
 
     attempt_id = form.result_rows.first[:id]
     get "/exercises/#{form.id}/results/#{attempt_id}"
     assert last_response.ok?
+    assert_includes last_response.body, '1515'
+
+    get "/exercises/#{form.id}/results/fields/#{field.id}"
+    assert last_response.ok?
+    assert_includes last_response.body, 'Année de la bataille de Marignan'
     assert_includes last_response.body, '1515'
   end
 
@@ -93,6 +99,9 @@ class ExerciseIntegrationTest < IntegrationTest
     assert_equal 404, last_response.status
 
     get '/exercises/abc/fields'
+    assert_equal 404, last_response.status
+
+    get "/exercises/#{form.id}/results/fields/#{other_field.id}"
     assert_equal 404, last_response.status
 
     get "/exercises/#{form.id}/fields/#{other_field.id}/edit"
