@@ -65,4 +65,19 @@ class FormTest < Minitest::Test
     assert_equal 3, form.fields_count
   end
 
+  def test_nil_status
+    assert_raises(ValidationError) do
+      Form.validate!('Test', nil)
+    end
+  end
+
+  def test_update_status_with_invalid_status
+    form = Form.new('id' => 1, 'name' => 'Test', 'status' => 'Building')
+
+    assert_raises(ValidationError) do
+      form.update_status('Pending')
+    end
+    assert_equal 'Building', form.status
+  end
+
 end

@@ -1,4 +1,5 @@
 require_relative 'tests_helper'
+require 'minitest/mock'
 
 class AnswerTest < Minitest::Test
 
@@ -109,6 +110,95 @@ class AnswerTest < Minitest::Test
 
     refute answer.long?
     refute answer.empty?
+  end
+
+  def test_explicit_nil_answer_becomes_empty_string
+    values = {
+      '1' => nil,
+      '2' => 'Bonjour'
+    }
+
+    assert_equal [
+                   [1, ''],
+                   [2, 'Bonjour']
+                 ], Answer.validate_values!(@fields, values)
+  end
+
+  def test_no_fields_and_no_answers
+    assert_equal [], Answer.validate_values!([], {})
+  end
+
+  # used AI to understand how to create and use mock data
+  def test_result_rows_groups_one_submission_into_one_row
+    date = Time.at(1_000)
+    answers = [
+      build_answer(10, 1, date),
+      build_answer(11, 2, date)
+    ]
+
+    Answer.stub(:all_for_form, answers) do
+      rows = Answer.result_rows_for_form(1)
+
+      assert_equal 1, rows.length
+      assert_equal 10, rows[0][:id]
+      assert_equal date, rows[0][:date]
+      assert_equal [1, 2], rows[0][:answers].keys
+    end
+  end
+
+  def test_result_rows_separates_submissions_with_different_dates
+    first_date = Time.at(1_000)
+    second_date = Time.at(2_000)
+    answers = [
+      build_answer(10, 1, first_date),
+      build_answer(11, 2, first_date),
+      build_answer(12, 1, second_date),
+      build_answer(13, 2, second_date)
+    ]
+
+    Answer.stub(:all_for_form, answers) do
+      rows = Answer.result_rows_for_form(1)
+
+      assert_equal [10, 12], rows.map { |row| row[:id] }
+      assert_equal [first_date, second_date], rows.map { |row| row[:date] }
+    end
+  end
+
+  def test_result_rows_separates_submissions_with_same_date
+    date = Time.at(1_000)
+    answers = [
+      build_answer(10, 1, date),
+      build_answer(11, 2, date),
+      build_answer(12, 1, date),
+      build_answer(13, 2, date)
+    ]
+
+    Answer.stub(:all_for_form, answers) do
+      rows = Answer.result_rows_for_form(1)
+
+      assert_equal 2, rows.length
+      assert_equal [10, 12], rows.map { |row| row[:id] }
+      assert_equal 12, rows[1][:answers][1].id
+      assert_equal 13, rows[1][:answers][2].id
+    end
+  end
+
+  def test_result_rows_without_answers
+    Answer.stub(:all_for_form, []) do
+      assert_equal [], Answer.result_rows_for_form(1)
+    end
+  end
+
+  private
+
+  def build_answer(id, field_id, date)
+    Answer.new(
+      'id' => id,
+      'field_id' => field_id,
+      'answer_content' => "Réponse #{id}",
+      'answer_datetime' => date,
+      'status' => 'answered'
+    )
   end
 
 end
