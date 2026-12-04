@@ -19,8 +19,7 @@ class FormsController < ParentController
   end
 
   get '/exercises/:form_id/fulfillments/new' do
-    @form = find_form!
-    halt 404, 'Exercice indisponible pour les réponses.' unless @form.answering?
+    @form = find_form_with_status!('Answering', message: 'Exercice indisponible pour les réponses.')
 
     @form_id = @form.id
     @fields = @form.fields
@@ -28,8 +27,7 @@ class FormsController < ParentController
   end
 
   post '/exercises/:form_id/fulfillments' do
-    form = find_form!
-    halt 404, 'Exercice indisponible pour les réponses.' unless form.answering?
+    form = find_form_with_status!('Answering', message: 'Exercice indisponible pour les réponses.')
 
     Answer.create_for_form(form.id, params['answers'] || {})
     redirect '/'
@@ -63,19 +61,19 @@ class FormsController < ParentController
   end
 
   post '/exercises/:form_id/complete' do
-    form = find_form!
+    form = find_form_with_status!('Building')
     form.update_status('Answering')
     redirect '/exercises'
   end
 
   post '/exercises/:form_id/delete' do
-    form = find_form!
+    form = find_form_with_status!('Building', 'Closed')
     form.delete
     redirect '/exercises'
   end
 
   post '/exercises/:form_id/closed' do
-    form = find_form!
+    form = find_form_with_status!('Answering')
     form.update_status('Closed')
     redirect '/exercises'
   end

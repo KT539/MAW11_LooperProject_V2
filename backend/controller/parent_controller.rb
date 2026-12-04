@@ -35,6 +35,13 @@ class ParentController < Sinatra::Base
     form
   end
 
+  # sends a 404 error if the exercise isn't in an authorized status
+  def find_form_with_status!(*statuses, message: 'Exercice introuvable.')
+    form = find_form!
+    halt 404, message unless statuses.include?(form.status)
+    form
+  end
+
   def find_field!(form)
     field_id = params[:field_id].to_s
     halt 404, 'Champ introuvable.' unless field_id.match?(/\A\d+\z/)

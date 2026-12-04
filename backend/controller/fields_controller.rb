@@ -1,7 +1,6 @@
 class FieldsController < ParentController
   get '/exercises/:form_id/fields' do
-    @form = find_form!
-    halt 404, 'Exercice introuvable.' unless @form.building?
+    @form = find_form_with_status!('Building')
 
     @form_id = @form.id
     @fields = @form.fields
@@ -9,7 +8,7 @@ class FieldsController < ParentController
   end
 
   post '/exercises/:form_id/fields' do
-    form = find_form!
+    form = find_form_with_status!('Building')
     label = params.dig('field', 'label')
     value_kind = params.dig('field', 'value_kind')
     Field.create(label, value_kind, form.id)
@@ -18,7 +17,7 @@ class FieldsController < ParentController
   end
 
   get '/exercises/:form_id/fields/:field_id/edit' do
-    @form = find_form!
+    @form = find_form_with_status!('Building')
     @field = find_field!(@form)
     @form_id = @form.id
     @field_id = @field.id
@@ -26,7 +25,7 @@ class FieldsController < ParentController
   end
 
   post '/exercises/:form_id/fields/:field_id/update' do
-    form = find_form!
+    form = find_form_with_status!('Building')
     field = find_field!(form)
     label = params.dig('field', 'label')
     value_kind = params.dig('field', 'value_kind')
@@ -36,7 +35,7 @@ class FieldsController < ParentController
   end
 
   post '/exercises/:form_id/fields/:field_id/delete' do
-    form = find_form!
+    form = find_form_with_status!('Building')
     field = find_field!(form)
     field.delete
 
