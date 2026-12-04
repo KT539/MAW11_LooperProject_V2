@@ -80,4 +80,13 @@ class FormTest < Minitest::Test
     assert_equal 'Building', form.status
   end
 
+  def test_complete_without_fields
+    form = Form.new('id' => 1, 'name' => 'Test', 'status' => 'Building', 'fields_count' => 0)
+
+    assert_raises(ValidationError) do
+      form.complete
+    end
+    assert_equal 'Building', form.status
+  end
+
 end

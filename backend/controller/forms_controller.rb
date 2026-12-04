@@ -62,7 +62,7 @@ class FormsController < ParentController
 
   post '/exercises/:form_id/complete' do
     form = find_form_with_status!('Building')
-    form.update_status('Answering')
+    form.complete
     redirect '/exercises'
   end
 
