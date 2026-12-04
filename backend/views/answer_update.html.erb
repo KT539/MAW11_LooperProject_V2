@@ -2,34 +2,52 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <title><%= h(@form.name) %> — ExerciseLooper</title>
+  <title>Modifier une tentative — <%= h(@form.name) %></title>
   <link rel="stylesheet" href="/assets/style.css" />
 </head>
 <body>
 <header class="heading answering">
   <section class="container">
     <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
-    <span class="exercise-label">Exercise: <strong><%= h(@form.name) %></strong></span>
+    <span class="exercise-label">Exercice :
+      <a href="/exercises/<%= h(@form_id) %>/results"><%= h(@form.name) %></a>
+    </span>
   </section>
 </header>
-<main class="container">
-  <h1>Your take</h1>
-  <p>If you'd like to come back later to finish, simply submit it with blanks</p>
 
-  <form action="/exercises/<%= h(@form_id) %>/fulfillments" method="post" class="fulfillment-form">
+<main class="container">
+  <h1>Modifier les réponses de la tentative</h1>
+  <p>
+    <% if @attempt[:date] %>
+      Tentative du <%= h(@attempt[:date].strftime('%Y-%m-%d %H:%M:%S UTC')) %>
+    <% end %>
+  </p>
+
+  <form action="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>/edit"
+        method="post" class="fulfillment-form">
     <% @fields.each do |field| %>
+      <% answer = @attempt[:answers][field.id] %>
+      <% content = answer ? answer.answer_content.to_s : '' %>
       <div class="field">
         <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
         <% if field.type == 'single_line' %>
-          <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="250" />
+          <input type="text"
+                 name="answers[<%= h(field.id) %>]"
+                 id="answer_<%= h(field.id) %>"
+                 maxlength="250"
+                 value="<%= h(content) %>" />
         <% else %>
-          <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="250" rows="2"></textarea>
+          <textarea name="answers[<%= h(field.id) %>]"
+                    id="answer_<%= h(field.id) %>"
+                    maxlength="250"
+                    rows="2"><%= h(content) %></textarea>
         <% end %>
       </div>
     <% end %>
 
     <div class="actions">
-      <input type="submit" value="Save" />
+      <input type="submit" value="Enregistrer les modifications" />
+      <a href="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>">Annuler</a>
     </div>
   </form>
 </main>

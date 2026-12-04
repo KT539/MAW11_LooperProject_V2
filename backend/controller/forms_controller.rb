@@ -41,15 +41,30 @@ class FormsController < ParentController
     erb :'results.html'
   end
 
-  get '/exercises/:form_id/results/fields/:field_id' do
+  get '/exercises/:form_id/results/:attempt_id/edit' do
     @form = find_form!
-    @field = find_field!(@form)
+    halt 404, 'Modification indisponible : exercice clôturé.' unless @form.answering?
+
+    attempt_id = params[:attempt_id].to_s
+    halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
+
+    @attempt = @form.result_rows.find { |row| row[:id].to_s == attempt_id }
+    halt 404, 'Tentative introuvable.' unless @attempt
+
     @form_id = @form.id
-    @answer_rows = @form.result_rows.filter_map do |attempt|
-      answer = attempt[:answers][@field.id]
-      { attempt_id: attempt[:id], answer: answer } if answer
-    end
-    erb :'field_results.html'
+    @fields = @form.fields
+    erb :'answer_update.html'
+  end
+
+  post '/exercises/:form_id/results/:attempt_id/edit' do
+    form = find_form!
+    halt 404, 'Modification indisponible : exercice clôturé.' unless form.answering?
+
+    attempt_id = params[:attempt_id].to_s
+    halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
+
+    Answer.update_attempt(form.id, attempt_id, params['answers'] || {})
+    redirect "/exercises/#{form.id}/results/#{attempt_id}"
   end
 
   get '/exercises/:form_id/results/:attempt_id' do
