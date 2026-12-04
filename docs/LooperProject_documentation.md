@@ -226,7 +226,7 @@ Représente une question attachée à un exercice. Méthodes principales : `Fiel
 
 **`Answer` — `backend/models/answer.rb`**
 
-Représente une réponse à un champ. Méthodes principales : `Answer.all_for_form(form_id)`, `Answer.create_for_form(form_id, values)`, `Answer.result_rows_for_form(form_id)`, `empty?`, `long?`. La création traite l'ensemble des champs d'un exercice, refuse les identifiants de questions étrangers à celui-ci et limite chaque réponse à 250 caractères. `ValidationError` est une exception métier dédiée aux erreurs de validation.
+Représente une réponse à un champ. Méthodes principales : `Answer.all_for_form(form_id)`, `Answer.create_for_form(form_id, values)`, `Answer.result_rows_for_form(form_id)`, `empty?`, `long?`. La création traite l'ensemble des champs d'un exercice, refuse les identifiants de questions étrangers à celui-ci et limite chaque réponse à 2 000 caractères. `ValidationError` est une exception métier dédiée aux erreurs de validation.
 
 ### 7.4. Vues et communication avec les contrôleurs
 
@@ -296,7 +296,7 @@ Les tests couvrent principalement trois modèles suivants :
   
 - Field : vérification du libellé du champ (non vide, 50 caractères maximum) et du type de valeur autorisé.
 
-- Answer : vérification du format des réponses, de leur correspondance avec les champs de l'exercice et de leur longueur (250 caractères maximum).
+- Answer : vérification du format des réponses, de leur correspondance avec les champs de l'exercice et de leur longueur (2 000 caractères maximum).
 
 Les tests vérifient également certains comportements des modèles, comme la conversion des valeurs nil en chaînes vides et la distinction entre les réponses vides et les réponses dépassant 100 caractères. Lorsqu'une donnée ne respecte pas les règles définies, le modèle déclenche une ValidationError. Les tests permettent ainsi de s'assurer que les données invalides sont correctement rejetées.
 

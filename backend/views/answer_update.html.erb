@@ -21,9 +21,9 @@
       <div class="field">
         <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
         <% if field.type == 'single_line' %>
-          <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="250" />
+          <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" />
         <% else %>
-          <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="250" rows="2"></textarea>
+          <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2"></textarea>
         <% end %>
       </div>
     <% end %>

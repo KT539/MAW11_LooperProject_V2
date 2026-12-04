@@ -26,7 +26,8 @@ CREATE TABLE fields (
 -- ANSWERS table (status column from AI)
 CREATE TABLE answers (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    answer_content VARCHAR(250),
+    answer_content VARCHAR(2000),
+    nb_input INT NOT NULL DEFAULT 1,
     answer_datetime DATETIME NOT NULL,
     status ENUM('empty', 'answered', 'answered_long')
         GENERATED ALWAYS AS (
@@ -42,3 +43,6 @@ CREATE TABLE answers (
         ON DELETE CASCADE
         ON UPDATE CASCADE
 );
+ALTER TABLE answers
+    MODIFY COLUMN answer_content VARCHAR(2000) NULL,
+    ADD COLUMN nb_input INT NOT NULL DEFAULT 1 AFTER answer_content;

@@ -74,15 +74,15 @@ class AnswerTest < Minitest::Test
 
   def test_answer_at_maximum_length
     values = {
-      '1' => 'a' * 250
+      '1' => 'é' * 2000
     }
 
-    assert_equal 250, Answer.validate_values!(@fields, values)[0][1].length
+    assert_equal 2000, Answer.validate_values!(@fields, values)[0][1].length
   end
 
   def test_answer_too_long
     values = {
-      '1' => 'a' * 251
+      '1' => 'é' * 2001
     }
 
     assert_raises(ValidationError) do

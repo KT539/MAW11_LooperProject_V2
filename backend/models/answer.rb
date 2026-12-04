@@ -1,4 +1,6 @@
 class Answer
+  MAX_CONTENT_LENGTH = 2000
+
   attr_reader :id, :field_id, :answer_content, :answer_datetime, :status
 
   def initialize(attributes)
@@ -28,7 +30,9 @@ class Answer
 
       content = value.to_s
 
-      raise ValidationError, 'Une réponse ne doit pas dépasser 250 caractères.' if content.length > 250
+      if content.length > MAX_CONTENT_LENGTH
+        raise ValidationError, "Une réponse ne doit pas dépasser #{MAX_CONTENT_LENGTH} caractères."
+      end
 
       [field.id, content]
     end
