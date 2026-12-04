@@ -22,12 +22,13 @@
         <% if field.single_line_list? %>
           <fieldset class="list-answer">
             <legend><%= h(field.label) %></legend>
-            <ol type="A">
+            <ol role="list">
               <% field.nb_input.times do |index| %>
+                <% input_id = "answer_#{field.id}_#{index + 1}" %>
                 <li>
+                  <label for="<%= h(input_id) %>"><%= ('a'.ord + index).chr %>)</label>
                   <input type="text" name="answers[<%= h(field.id) %>][]"
-                         id="answer_<%= h(field.id) %>_<%= index + 1 %>"
-                         aria-label="Answer <%= index + 1 %> of <%= field.nb_input %>"
+                         id="<%= h(input_id) %>"
                          maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" />
                 </li>
               <% end %>

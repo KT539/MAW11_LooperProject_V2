@@ -28,6 +28,7 @@ CREATE TABLE fields (
 CREATE TABLE answers (
     id INT AUTO_INCREMENT PRIMARY KEY,
     answer_content VARCHAR(2000),
+    nb_input INT NOT NULL DEFAULT 1,
     answer_datetime DATETIME NOT NULL,
     status ENUM('empty', 'answered', 'answered_long')
         GENERATED ALWAYS AS (
@@ -43,5 +44,3 @@ CREATE TABLE answers (
         ON DELETE CASCADE
         ON UPDATE CASCADE
 );
-ALTER TABLE fields
-    ADD COLUMN nb_input INT NOT NULL DEFAULT 1 AFTER type;
