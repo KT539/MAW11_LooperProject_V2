@@ -24,7 +24,10 @@
 
   <% if @form.answering? %>
     <p class="actions">
-      <a href="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>/edit">Modifier toutes les réponses de cette tentative</a>
+      <a class="button"
+        href="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>/edit">
+        Modifier les réponses
+      </a>
     </p>
   <% end %>
 
