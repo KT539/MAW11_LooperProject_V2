@@ -56,9 +56,9 @@ Le logo permet de revenir à l’accueil depuis les pages internes. Dans le tabl
 
 | Statut | Actions disponibles dans l’interface |
 |---|---|
-| `Building` | Ouvrir la gestion des questions avec l’icône crayon **Update**, publier avec l’icône bulle **Be ready for answers** ou supprimer après confirmation avec la corbeille. La bulle apparaît dès que l’exercice contient une question. |
+| `Building` | Ouvrir la gestion des questions avec l’icône crayon **Update**, publier avec l’icône bulle **Be ready for answers** ou supprimer avec la corbeille **Delete**. La bulle apparaît dès que l’exercice contient une question. |
 | `Answering` | Ouvrir **Show results** avec l’icône graphique, ou clôturer avec l’icône **Closed**. Depuis les résultats, une tentative peut être modifiée. |
-| `Closed` | Ouvrir **Show results** ou confirmer la suppression de l’exercice avec la corbeille. La consultation reste disponible après la clôture. |
+| `Closed` | Ouvrir **Show results** ou supprimer l’exercice avec **Delete**. La consultation reste disponible après la clôture. |
 
 ### 2.2. Créer un exercice
 
@@ -72,7 +72,7 @@ La page **Fields** affiche à gauche les questions de l’exercice et leur type 
 
 - Pour ajouter une question, saisir son **Label**, sélectionner **Value kind** puis cliquer sur **Create Field**. Le libellé est obligatoire et limité à 50 caractères. Le type par défaut est **Single line text**. Après l’enregistrement, la page **Fields** s’affiche avec la nouvelle question.
 - Pour modifier une question, cliquer sur son icône **Update**. La page **Editing Field** reprend son libellé, son type et son nombre de cases. **Update Field** enregistre les modifications et renvoie à la liste. Le lien **Retour** ouvre la liste sans enregistrer la saisie en cours.
-- Pour supprimer une question, cliquer sur la corbeille à côté de son libellé, puis sur **Delete**. **Cancel** ferme la confirmation. Après la suppression, l’application revient à la page **Fields**.
+- Pour supprimer une question, cliquer sur **Delete** à côté de son libellé. La suppression est immédiate et l’application revient à la page **Fields**.
 
 | Option **Value kind** | Type enregistré | Saisie lors de la réponse |
 |---|---|---|
@@ -137,7 +137,7 @@ La modification enregistre les réponses de la tentative existante. Elle remplac
 ### 2.8. Clôturer ou supprimer un exercice
 
 - **Clôturer.** Dans la colonne **Answering**, cliquer sur **Closed**. L’exercice passe immédiatement dans **Closed** et disparaît de **Take an exercise**. Les réponses déjà enregistrées restent consultables avec **Show results**.
-- **Supprimer.** Dans la colonne **Building** ou **Closed**, cliquer sur la corbeille, puis sur **Delete** pour confirmer. **Cancel** ferme la confirmation. Une suppression confirmée efface l’exercice, ses questions et leurs réponses, puis revient à la liste de gestion. En `Answering`, l’exercice doit d’abord être clôturé.
+- **Supprimer.** Dans la colonne **Building** ou **Closed**, cliquer sur la corbeille **Delete**. L’action supprime l’exercice, ses questions et leurs réponses, puis revient à la liste de gestion. En `Answering`, l’exercice doit d’abord être clôturé.
 
 Le cycle disponible dans l’interface est `Building → Answering → Closed`. Les formulaires d’envoi et de modification renvoient une erreur 404 pour un exercice clôturé.
 
@@ -316,5 +316,5 @@ bundle exec ruby tests/integration_tests.rb
 | Envoi et lecture des résultats | Envoyer une tentative avec une liste partiellement remplie et une autre avec toutes ses cases vides. Ouvrir une date, puis un libellé de question. | Les tentatives sont datées. Les valeurs restent aux bons repères. Le détail de la liste vide affiche son gabarit et la grille affiche une croix. |
 | Modification d’une réponse | Ouvrir une tentative antérieure. Changer une valeur, essayer **Annuler**, puis rouvrir et enregistrer une modification après quelques secondes. | Annuler conserve la valeur précédente. Enregistrer met à jour le texte et la date dans les résultats. Le nombre de tentatives reste identique. |
 | Clôture | Clôturer l’exercice, consulter ses résultats et ouvrir à nouveau les URL de saisie ou d’édition. | Les résultats restent visibles. Les URL de saisie et d’édition renvoient 404. |
-| Suppression | Ouvrir la corbeille d’un exercice de test clôturé, cliquer sur **Cancel**, puis rouvrir et cliquer sur **Delete**. | **Cancel** conserve les données. **Delete** supprime l’exercice, ses questions et ses réponses. |
+| Suppression | Supprimer un exercice de test clôturé qui possède des réponses. | L’exercice disparaît de la liste et ses questions et réponses sont supprimées en cascade. |
 | Compatibilité des liens | Ouvrir `/exercises.html`, puis une ancienne URL `/exercises/:form_id/input` pour un exercice ouvert. | Le navigateur est redirigé vers la liste sans extension, puis vers le formulaire actuel pour le second lien. |
