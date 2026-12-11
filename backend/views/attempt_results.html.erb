@@ -1,18 +1,22 @@
-<%
-  @page = {
-    header: 'heading results',
-    title: "Réponses de la tentative — #{@form.name}",
-    prefix: 'Exercise: ',
-    label: @form.name,
-    href: "/exercises/#{@form_id}/results",
-    results_link: true
-  }
-%>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Réponses de la tentative — <%= h(@form.name) %></title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+<header class="heading results">
+  <section class="container">
+    <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
+    <span class="exercise-label">Exercise: <a class="attempt-results-link" href="/exercises/<%= h(@form_id) %>/results" title="Retour aux résultats"><%= h(@form.name) %></a></span>
+  </section>
+</header>
 
 <main class="container attempt-detail">
   <h1>
     <% if @attempt[:date] %>
-      <%= h(format_local_datetime(@attempt[:date])) %>
+      <%= h(@attempt[:date].strftime('%Y-%m-%d %H:%M:%S UTC')) %>
     <% else %>
       Date non renseignée
     <% end %>
@@ -39,3 +43,5 @@
     <% end %>
   </dl>
 </main>
+</body>
+</html>

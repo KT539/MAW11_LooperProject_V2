@@ -1,7 +1,21 @@
-<% @page = { header: 'heading error', title: '422 Données invalides' } %>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>422 Données invalides</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+<header class="heading error">
+  <section class="container">
+    <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
+  </section>
+</header>
 
 <main class="container">
   <h1>Erreur 422 — Données invalides</h1>
   <%= erb :validation_message, layout: false %>
   <a href="/">Revenir à l'accueil</a>
 </main>
+</body>
+</html>

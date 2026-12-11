@@ -1,13 +1,17 @@
-<%
-  @page = {
-    header: 'heading answering',
-    title: "#{@form.name} — ExerciseLooper",
-    prefix: 'Exercise: ',
-    label: @form.name,
-    emphasis: true
-  }
-%>
-
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title><%= h(@form.name) %> — ExerciseLooper</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+<header class="heading answering">
+  <section class="container">
+    <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
+    <span class="exercise-label">Exercise: <strong><%= h(@form.name) %></strong></span>
+  </section>
+</header>
 <main class="container">
   <h1>Your take</h1>
   <%= erb :validation_message, layout: false %>
@@ -51,3 +55,5 @@
     </div>
   </form>
 </main>
+</body>
+</html>

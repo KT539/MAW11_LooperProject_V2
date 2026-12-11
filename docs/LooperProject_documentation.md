@@ -186,7 +186,7 @@ Le backend a d’abord été regroupé dans `main.rb`. Le commit `b5af272` a ré
 | [`tests/`](../tests/) | Tests unitaires des modèles et scénarios d’intégration HTTP avec MySQL. |
 | [`docs/`](./) | Documentation technique, schéma SQL, données de démonstration, modélisation et gestion du projet. |
 
-`config.ru` monte `Rack::Static` pour les ressources, puis `FormsController` et `FieldsController`. `PagesController` est l’application Rack finale. Les réglages Sinatra se trouvent dans `ParentController`. `config.ru` charge `backend/helpers/view_helpers.rb`, dont les méthodes sont partagées par les contrôleurs et les vues. Le fichier historique `backend/config/settings.rb` reste hors du chargement actuel.
+`config.ru` monte `Rack::Static` pour les ressources, puis `FormsController` et `FieldsController`. `PagesController` est l’application Rack finale. Les réglages Sinatra et la méthode active d’échappement HTML se trouvent dans `ParentController`. Les fichiers historiques `backend/config/settings.rb` et `backend/helpers/view_helpers.rb` restent présents dans le dépôt et sont hors du chargement actuel de `config.ru`.
 
 ## 6. Modèle de données
 
@@ -234,7 +234,7 @@ Le contrôle du nombre de cases est réalisé par `Field.validated_input_count`.
 | `Form`, `Field`, `Answer` | Validation, requêtes SQL et représentation Ruby des données. `Form` gère le cycle de vie, `Field` la définition des questions et `Answer` le stockage et le regroupement des réponses. |
 | Vues ERB | Mise en page HTML et décisions d’affichage à partir des objets transmis par les contrôleurs. |
 
-Les trois contrôleurs de routes héritent de `ParentController`, qui hérite de `Sinatra::Base`. Les modèles utilisent directement `DB` et des requêtes préparées. L’application renvoie des documents HTML, des redirections ou des pages d’erreur. Les vues reçoivent des variables d’instance comme `@form`, `@fields` et `@result_rows`. Le layout `backend/views/layout.erb` fournit le document HTML, les métadonnées, la feuille de style et l’en-tête. Chaque page renseigne `@page` pour choisir son titre et son en-tête. Les fragments ERB, notamment les validations et confirmations, sont rendus avec `layout: false`. Le helper `h` échappe les valeurs insérées dans le HTML. `format_local_datetime` fournit le même format de date aux quatre vues concernées.
+Les trois contrôleurs de routes héritent de `ParentController`, qui hérite de `Sinatra::Base`. Les modèles utilisent directement `DB` et des requêtes préparées. L’application renvoie des documents HTML, des redirections ou des pages d’erreur. Les vues reçoivent des variables d’instance comme `@form`, `@fields` et `@result_rows`. Le helper `h` échappe les valeurs insérées dans le HTML.
 
 ### 7.2. Parcours d’une requête de réponse
 

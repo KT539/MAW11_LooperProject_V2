@@ -1,12 +1,17 @@
-<%
-  @page = {
-    header: 'heading results',
-    title: "Results — #{@form.name}",
-    prefix: 'Exercise: ',
-    label: @form.name,
-    href: "/exercises/#{@form_id}/results"
-  }
-%>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Results — <%= h(@form.name) %></title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+<header class="heading results">
+  <section class="container">
+    <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
+    <span class="exercise-label">Exercise: <a href="/exercises/<%= h(@form_id) %>/results"><%= h(@form.name) %></a></span>
+  </section>
+</header>
 
 <main class="container results-container">
   <% if @fields.empty? %>
@@ -31,7 +36,7 @@
         <tr>
           <th scope="row" class="take-date">
             <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:id]) %>">
-              <%= h(format_local_datetime(row[:date])) %>
+              <%= h(row[:date].strftime('%Y-%m-%d %H:%M:%S UTC')) %>
             </a>
           </th>
           <% @fields.each do |field| %>
@@ -58,3 +63,5 @@
     </table>
   <% end %>
 </main>
+</body>
+</html>

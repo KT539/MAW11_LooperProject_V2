@@ -11,8 +11,6 @@ require_relative 'backend/models/form'
 require_relative 'backend/models/field'
 require_relative 'backend/models/answer'
 
-require_relative 'backend/helpers/view_helpers'
-
 require_relative 'backend/controller/parent_controller'
 require_relative 'backend/controller/forms_controller'
 require_relative 'backend/controller/fields_controller'
