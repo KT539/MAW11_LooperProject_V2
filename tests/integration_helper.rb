@@ -48,7 +48,7 @@ class IntegrationTest < Minitest::Test
   # Chaque test part d'une base vide.
   def setup
     DB.query('SET FOREIGN_KEY_CHECKS = 0')
-    %w[answers fields forms].each { |table| DB.query("TRUNCATE TABLE #{table}") }
+    %w[answers takes fields forms].each { |table| DB.query("TRUNCATE TABLE #{table}") }
     DB.query('SET FOREIGN_KEY_CHECKS = 1')
   end
 

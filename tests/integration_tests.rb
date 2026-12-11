@@ -53,12 +53,13 @@ class ExerciseIntegrationTest < IntegrationTest
 
   def test_pages_render_a_single_document_with_the_shared_header
     form = create_form('Plan', 'Building', ['Question'])
+    answering_form = create_form('Plan publié', 'Answering', ['Question'])
     exercise_path = "/exercises/#{form.id}"
     pages = [
       ['/', 200, 'dashboard', 'Take an exercise'],
       ['/exercises', 200, 'heading results', 'Delete exercise?'],
       ["#{exercise_path}/fields", 200, 'heading managing', 'Create Field'],
-      ["#{exercise_path}/results", 200, 'heading results', 'Question'],
+      ["/exercises/#{answering_form.id}/results", 200, 'heading results', 'Question'],
       ['/missing-page', 404, 'heading error', 'Erreur 404']
     ]
 
@@ -78,15 +79,18 @@ class ExerciseIntegrationTest < IntegrationTest
     form = create_form('Dates locales', 'Answering', ['Question'])
     field = form.fields.first
     results_path = "/exercises/#{form.id}/results"
-    insert_answer = DB.prepare('INSERT INTO answers (answer_content, answer_datetime, field_id) VALUES (?, ?, ?)')
+    insert_take = DB.prepare('INSERT INTO takes (take_datetime, form_id) VALUES (?, ?)')
+    insert_answer = DB.prepare('INSERT INTO answers (answer_content, take_id, field_id) VALUES (?, ?, ?)')
     timestamps = {
       '2026-01-14 08:14:15' => 'UTC+1',
       '2026-07-14 08:14:15' => 'UTC+2'
     }
 
     timestamps.each do |datetime, offset|
-      insert_answer.execute('Réponse', datetime, field.id)
-      attempt_path = "#{results_path}/#{DB.last_id}"
+      insert_take.execute(datetime, form.id)
+      take_id = DB.last_id
+      insert_answer.execute('Réponse', take_id, field.id)
+      attempt_path = "#{results_path}/#{take_id}"
       paths = [results_path, "#{results_path}/fields/#{field.id}", attempt_path, "#{attempt_path}/edit"]
 
       paths.each do |path|
@@ -233,6 +237,20 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  def test_error_422_page_links_back_only_to_this_site
+    form = create_form('Sans question')
+    fields_path = "/exercises/#{form.id}/fields"
+
+    post "/exercises/#{form.id}/complete", {}, 'HTTP_REFERER' => "http://example.org#{fields_path}"
+    assert_validation_message "Ajoutez au moins un champ avant de publier l'exercice."
+    assert_includes last_response.body, %(href="#{fields_path}")
+
+    post "/exercises/#{form.id}/complete", {}, 'HTTP_REFERER' => '//evil.example/page'
+    refute_includes last_response.body, 'evil.example'
+    refute_includes last_response.body, 'page précédente'
+  end
+
+
   def test_actions_respect_exercise_status
     building = create_form('En construction', 'Building', ['Question'])
     answering = create_form('En réponse', 'Answering', ['Question'])
@@ -263,18 +281,26 @@ class ExerciseIntegrationTest < IntegrationTest
     form = create_form('Exercice A', 'Building', ['Question A'])
     other_form = create_form('Exercice B', 'Building', ['Question B'])
     other_field = other_form.fields.first
+    answering_form = create_form('Exercice C', 'Answering', ['Question C'])
 
     get '/exercises/999/results'
     assert_equal 404, last_response.status
+    assert_includes last_response.body, 'Exercice introuvable.'
+
+    get '/adresse-inconnue'
+    assert_equal 404, last_response.status
+    assert_includes last_response.body, "La page demandée n&#39;existe pas."
 
     get '/exercises/abc/fields'
     assert_equal 404, last_response.status
 
-    get "/exercises/#{form.id}/results/fields/#{other_field.id}"
+    get "/exercises/#{answering_form.id}/results/fields/#{other_field.id}"
     assert_equal 404, last_response.status
 
-    get "/exercises/#{form.id}/fields/#{other_field.id}/edit"
+    get "/exercises/#{form.id}/fields/#{other_field.id}/edit", {}, 'HTTP_REFERER' => "http://example.org/exercises/#{form.id}/fields"
     assert_equal 404, last_response.status
+    assert_includes last_response.body, 'Champ introuvable.'
+    assert_includes last_response.body, %(href="/exercises/#{form.id}/fields")
 
     post "/exercises/#{form.id}/fields/#{other_field.id}/update", field: { label: 'Piratée', value_kind: 'single_line' }
     assert_equal 404, last_response.status
@@ -330,8 +356,83 @@ class ExerciseIntegrationTest < IntegrationTest
     assert_nil Form.find(form.id)
     assert_equal 1, count('forms')
     assert_equal 1, count('fields')
+    assert_equal 0, count('takes')
     assert_equal 0, count('answers')
     assert_equal 'Question gardée', kept_form.fields.first.label
+  end
+
+
+  def test_takes_with_same_date_stay_separate
+    form = create_form('Vocabulaire', 'Answering', ['Chat', 'Chien'])
+    cat, dog = form.fields.map { |field| field.id.to_s }
+    Answer.create_for_form(form.id, cat => 'cat', dog => 'dog')
+    Answer.create_for_form(form.id, cat => 'kat', dog => 'hond')
+    DB.query("UPDATE takes SET take_datetime = '2026-01-01 10:00:00'")
+
+    first_take, second_take = form.result_rows
+    assert_equal 2, count('takes')
+    refute_nil second_take
+    assert_equal %w[cat dog], first_take[:answers].values.map(&:answer_content)
+    assert_equal %w[kat hond], second_take[:answers].values.map(&:answer_content)
+
+    post "/exercises/#{form.id}/results/#{second_take[:id]}/edit", answers: { cat => 'katze', dog => 'hund' }
+    assert last_response.redirect?
+
+    rows = form.result_rows.to_h { |row| [row[:id], row[:answers].values.map(&:answer_content)] }
+    assert_equal %w[cat dog], rows[first_take[:id]]
+    assert_equal %w[katze hund], rows[second_take[:id]]
+    assert_equal 4, count('answers')
+  end
+
+
+  def test_take_of_another_exercise_cannot_be_edited
+    form = create_form('Exercice A', 'Answering', ['Question A'])
+    other_form = create_form('Exercice B', 'Answering', ['Question B'])
+    Answer.create_for_form(other_form.id, other_form.fields.first.id.to_s => 'Réponse B')
+    other_take_id = other_form.result_rows.first[:id]
+
+    get "/exercises/#{form.id}/results/#{other_take_id}"
+    assert_equal 404, last_response.status
+
+    post "/exercises/#{form.id}/results/#{other_take_id}/edit", answers: { form.fields.first.id.to_s => 'Piratée' }
+    assert_equal 422, last_response.status
+    assert_equal ['Réponse B'], other_form.result_rows.first[:answers].values.map(&:answer_content)
+  end
+
+
+  # tests the threads, made with AI
+  def test_simultaneous_submissions_all_succeed
+    form = create_form('Examen', 'Answering', ['Question'])
+    field_id = form.fields.first.id.to_s
+
+    statuses = 8.times.map do |index|
+      Thread.new do
+        Rack::MockRequest.new(app).post(
+          "/exercises/#{form.id}/fulfillments",
+          params: { answers: { field_id => "Réponse #{index}" } }
+        ).status
+      end
+    end.map(&:value)
+
+    assert statuses.all? { |status| [302, 303].include?(status) }, "Statuts reçus : #{statuses}"
+    assert_equal 8, count('takes')
+    assert_equal 8, count('answers')
+  end
+
+  def test_reconnects_after_connection_was_closed_by_server
+    old_id = DB.query('SELECT CONNECTION_ID() AS id').first['id']
+
+    admin = Mysql2::Client.new(
+      host: ENV.fetch('DB_HOST'),
+      username: ENV.fetch('DB_USERNAME'),
+      password: ENV.fetch('DB_PASSWORD')
+    )
+    admin.query("KILL CONNECTION #{old_id}")
+    admin.close
+
+    get '/exercises'
+    assert last_response.ok?
+    refute_equal old_id, DB.query('SELECT CONNECTION_ID() AS id').first['id']
   end
 
   private

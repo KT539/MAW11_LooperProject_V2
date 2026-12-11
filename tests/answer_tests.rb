@@ -212,55 +212,54 @@ class AnswerTest < Minitest::Test
   end
 
   # used AI to understand how to create and use mock data
-  def test_result_rows_groups_one_submission_into_one_row
+  def test_result_rows_groups_one_take_into_one_row
     date = Time.at(1_000)
     answers = [
-      build_answer(10, 1, date),
-      build_answer(11, 2, date)
+      build_answer(10, 1, 5, date),
+      build_answer(11, 2, 5, date)
     ]
 
     Answer.stub(:all_for_form, answers) do
       rows = Answer.result_rows_for_form(1)
 
       assert_equal 1, rows.length
-      assert_equal 10, rows[0][:id]
+      assert_equal 5, rows[0][:id]
       assert_equal date, rows[0][:date]
       assert_equal [1, 2], rows[0][:answers].keys
     end
   end
 
-  def test_result_rows_separates_submissions_with_different_dates
+  def test_result_rows_separates_takes
     first_date = Time.at(1_000)
     second_date = Time.at(2_000)
     answers = [
-      build_answer(10, 1, first_date),
-      build_answer(11, 2, first_date),
-      build_answer(12, 1, second_date),
-      build_answer(13, 2, second_date)
+      build_answer(10, 1, 5, first_date),
+      build_answer(11, 2, 5, first_date),
+      build_answer(12, 1, 6, second_date),
+      build_answer(13, 2, 6, second_date)
     ]
 
     Answer.stub(:all_for_form, answers) do
       rows = Answer.result_rows_for_form(1)
 
-      assert_equal [10, 12], rows.map { |row| row[:id] }
+      assert_equal [5, 6], rows.map { |row| row[:id] }
       assert_equal [first_date, second_date], rows.map { |row| row[:date] }
     end
   end
 
-  def test_result_rows_separates_submissions_with_same_date
+  def test_result_rows_separates_takes_with_same_date
     date = Time.at(1_000)
     answers = [
-      build_answer(10, 1, date),
-      build_answer(11, 2, date),
-      build_answer(12, 1, date),
-      build_answer(13, 2, date)
+      build_answer(10, 1, 5, date),
+      build_answer(11, 2, 5, date),
+      build_answer(12, 1, 6, date),
+      build_answer(13, 2, 6, date)
     ]
 
     Answer.stub(:all_for_form, answers) do
       rows = Answer.result_rows_for_form(1)
 
-      assert_equal 2, rows.length
-      assert_equal [10, 12], rows.map { |row| row[:id] }
+      assert_equal [5, 6], rows.map { |row| row[:id] }
       assert_equal 12, rows[1][:answers][1].id
       assert_equal 13, rows[1][:answers][2].id
     end
@@ -274,12 +273,13 @@ class AnswerTest < Minitest::Test
 
   private
 
-  def build_answer(id, field_id, date)
+  def build_answer(id, field_id, take_id, date)
     Answer.new(
       'id' => id,
       'field_id' => field_id,
+      'take_id' => take_id,
+      'take_datetime' => date,
       'answer_content' => "Réponse #{id}",
-      'answer_datetime' => date,
       'status' => 'answered'
     )
   end
