@@ -25,6 +25,11 @@ class ParentController < Sinatra::Base
     Rack::Utils.escape_html(value.to_s)
   end
 
+  def format_local_datetime(datetime)
+    offset = datetime.strftime('%:::z').sub(/\A([+-])0/, '\1')
+    "#{datetime.strftime('%Y-%m-%d %H:%M:%S')} UTC#{offset}"
+  end
+
   def find_form!
     form_id = params[:form_id].to_s
     halt 404, 'Exercice introuvable.' unless form_id.match?(/\A\d+\z/)

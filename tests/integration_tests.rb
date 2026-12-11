@@ -51,6 +51,35 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  def test_result_pages_display_the_local_offset_for_each_date
+    previous_timezone = ENV['TZ']
+    ENV['TZ'] = 'Europe/Zurich'
+
+    form = create_form('Dates locales', 'Answering', ['Question'])
+    field = form.fields.first
+    results_path = "/exercises/#{form.id}/results"
+    insert_answer = DB.prepare('INSERT INTO answers (answer_content, answer_datetime, field_id) VALUES (?, ?, ?)')
+    timestamps = {
+      '2026-01-14 08:14:15' => 'UTC+1',
+      '2026-07-14 08:14:15' => 'UTC+2'
+    }
+
+    timestamps.each do |datetime, offset|
+      insert_answer.execute('Réponse', datetime, field.id)
+      attempt_path = "#{results_path}/#{DB.last_id}"
+      paths = [results_path, "#{results_path}/fields/#{field.id}", attempt_path, "#{attempt_path}/edit"]
+
+      paths.each do |path|
+        get path
+        assert last_response.ok?
+        assert_includes last_response.body, "#{datetime} #{offset}"
+      end
+    end
+  ensure
+    ENV['TZ'] = previous_timezone
+  end
+
+
   def test_invalid_data_returns_422_and_saves_nothing
     post '/traitement', exercise: { title: '' }
     assert_equal 422, last_response.status

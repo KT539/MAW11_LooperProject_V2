@@ -36,7 +36,7 @@
         <tr>
           <th scope="row" class="take-date">
             <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:id]) %>">
-              <%= h(row[:date].strftime('%Y-%m-%d %H:%M:%S UTC')) %>
+              <%= h(format_local_datetime(row[:date])) %>
             </a>
           </th>
           <% @fields.each do |field| %>

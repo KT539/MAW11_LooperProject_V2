@@ -31,7 +31,7 @@
           <% answer = row[:answer] %>
           <tr>
             <th scope="row">
-              <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:attempt_id]) %>"><%= h(answer.answer_datetime.strftime('%Y-%m-%d %H:%M:%S UTC')) %></a>
+              <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:attempt_id]) %>"><%= h(format_local_datetime(answer.answer_datetime)) %></a>
             </th>
             <td><%= h(answer.detail_content) %></td>
           </tr>

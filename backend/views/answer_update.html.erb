@@ -19,7 +19,7 @@
   <h1>Modifier les réponses de la tentative</h1>
   <p>
     <% if @attempt[:date] %>
-      Tentative du <%= h(@attempt[:date].strftime('%Y-%m-%d %H:%M:%S UTC')) %>
+      Tentative du <%= h(format_local_datetime(@attempt[:date])) %>
     <% end %>
   </p>
 

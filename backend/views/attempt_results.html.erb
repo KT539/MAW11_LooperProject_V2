@@ -16,7 +16,7 @@
 <main class="container attempt-detail">
   <h1>
     <% if @attempt[:date] %>
-      <%= h(@attempt[:date].strftime('%Y-%m-%d %H:%M:%S UTC')) %>
+      <%= h(format_local_datetime(@attempt[:date])) %>
     <% else %>
       Date non renseignée
     <% end %>
