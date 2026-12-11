@@ -203,6 +203,11 @@ select:focus {
   border: 0;
 }
 
+.list-answer-error {
+  color: #a1222d;
+  margin-bottom: .8rem;
+}
+
 .list-answer ol {
   list-style: none;
   margin: 0;

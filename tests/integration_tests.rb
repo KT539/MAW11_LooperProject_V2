@@ -80,6 +80,53 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  def test_list_length_limit_keeps_inputs_when_creating_or_editing
+    form = create_form('Limite des listes', 'Answering', ['Commentaire'])
+    comment = form.fields.first
+    list = Field.create('Liste de deux cases', 'single_line_list', form.id, 2)
+    path = "/exercises/#{form.id}"
+    values = { list.id.to_s => ['a' * 1000, 'b' * 1000], comment.id.to_s => 'Texte conservé' }
+
+    get "#{path}/fulfillments/new"
+    assert last_response.ok?
+    assert_equal 2, last_response.body.scan('maxlength="1991"').length
+
+    post "#{path}/fulfillments", answers: values
+    assert_equal 422, last_response.status
+    assert_includes last_response.body, 'Retirez 9 caractères de cette liste.'
+    values.fetch(list.id.to_s).each { |value| assert_includes last_response.body, %(value="#{value}") }
+    assert_includes last_response.body, 'Texte conservé'
+    assert_equal 0, count('answers')
+
+    accepted_values = values.merge(list.id.to_s => ['a' * 1500, 'b' * 491])
+    post "#{path}/fulfillments", answers: accepted_values
+    assert last_response.redirect?
+    attempt = form.result_rows.first
+    list_answer = attempt.fetch(:answers).fetch(list.id)
+    assert_equal 2000, list_answer.answer_content.length
+    assert_equal accepted_values.fetch(list.id.to_s), list_answer.list_values(2)
+
+    edit_path = "#{path}/results/#{attempt.fetch(:id)}/edit"
+    get edit_path
+    assert last_response.ok?
+    assert_equal 2, last_response.body.scan('maxlength="1991"').length
+    post edit_path, answers: values
+    assert_equal 422, last_response.status
+    assert_includes last_response.body, 'Enregistrer les modifications'
+    assert_includes last_response.body, 'Retirez 9 caractères de cette liste.'
+    values.fetch(list.id.to_s).each { |value| assert_includes last_response.body, %(value="#{value}") }
+    assert_equal list_answer.answer_content, form.result_rows.first.fetch(:answers).fetch(list.id).answer_content
+
+    edited_values = values.merge(list.id.to_s => ['', 'x' * 1991])
+    post edit_path, answers: edited_values
+    assert last_response.redirect?
+    assert_equal 2, count('answers')
+    edited_answer = form.result_rows.first.fetch(:answers).fetch(list.id)
+    assert_equal 2000, edited_answer.answer_content.length
+    assert_equal edited_values.fetch(list.id.to_s), edited_answer.list_values(2)
+  end
+
+
   def test_invalid_data_returns_422_and_saves_nothing
     post '/traitement', exercise: { title: '' }
     assert_equal 422, last_response.status
