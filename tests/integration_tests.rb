@@ -131,4 +131,39 @@ class ExerciseIntegrationTest < IntegrationTest
     assert_equal 'Question gardée', kept_form.fields.first.label
   end
 
+
+  # tests the threads, made with AI
+  def test_simultaneous_submissions_all_succeed
+    form = create_form('Examen', 'Answering', ['Question'])
+    field_id = form.fields.first.id.to_s
+
+    statuses = 8.times.map do |index|
+      Thread.new do
+        Rack::MockRequest.new(app).post(
+          "/exercises/#{form.id}/fulfillments",
+          params: { answers: { field_id => "Réponse #{index}" } }
+        ).status
+      end
+    end.map(&:value)
+
+    assert statuses.all? { |status| [302, 303].include?(status) }, "Statuts reçus : #{statuses}"
+    assert_equal 8, count('answers')
+  end
+
+  def test_reconnects_after_connection_was_closed_by_server
+    old_id = DB.query('SELECT CONNECTION_ID() AS id').first['id']
+
+    admin = Mysql2::Client.new(
+      host: ENV.fetch('DB_HOST'),
+      username: ENV.fetch('DB_USERNAME'),
+      password: ENV.fetch('DB_PASSWORD')
+    )
+    admin.query("KILL CONNECTION #{old_id}")
+    admin.close
+
+    get '/exercises'
+    assert last_response.ok?
+    refute_equal old_id, DB.query('SELECT CONNECTION_ID() AS id').first['id']
+  end
+
 end
