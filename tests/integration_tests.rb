@@ -128,8 +128,47 @@ class ExerciseIntegrationTest < IntegrationTest
     assert_nil Form.find(form.id)
     assert_equal 1, count('forms')
     assert_equal 1, count('fields')
+    assert_equal 0, count('takes')
     assert_equal 0, count('answers')
     assert_equal 'Question gardée', kept_form.fields.first.label
+  end
+
+
+  def test_takes_with_same_date_stay_separate
+    form = create_form('Vocabulaire', 'Answering', ['Chat', 'Chien'])
+    cat, dog = form.fields.map { |field| field.id.to_s }
+    Answer.create_for_form(form.id, cat => 'cat', dog => 'dog')
+    Answer.create_for_form(form.id, cat => 'kat', dog => 'hond')
+    DB.query("UPDATE takes SET take_datetime = '2026-01-01 10:00:00'")
+
+    first_take, second_take = form.result_rows
+    assert_equal 2, count('takes')
+    refute_nil second_take
+    assert_equal %w[cat dog], first_take[:answers].values.map(&:answer_content)
+    assert_equal %w[kat hond], second_take[:answers].values.map(&:answer_content)
+
+    post "/exercises/#{form.id}/results/#{second_take[:id]}/edit", answers: { cat => 'katze', dog => 'hund' }
+    assert last_response.redirect?
+
+    rows = form.result_rows.to_h { |row| [row[:id], row[:answers].values.map(&:answer_content)] }
+    assert_equal %w[cat dog], rows[first_take[:id]]
+    assert_equal %w[katze hund], rows[second_take[:id]]
+    assert_equal 4, count('answers')
+  end
+
+
+  def test_take_of_another_exercise_cannot_be_edited
+    form = create_form('Exercice A', 'Answering', ['Question A'])
+    other_form = create_form('Exercice B', 'Answering', ['Question B'])
+    Answer.create_for_form(other_form.id, other_form.fields.first.id.to_s => 'Réponse B')
+    other_take_id = other_form.result_rows.first[:id]
+
+    get "/exercises/#{form.id}/results/#{other_take_id}"
+    assert_equal 404, last_response.status
+
+    post "/exercises/#{form.id}/results/#{other_take_id}/edit", answers: { form.fields.first.id.to_s => 'Piratée' }
+    assert_equal 422, last_response.status
+    assert_equal ['Réponse B'], other_form.result_rows.first[:answers].values.map(&:answer_content)
   end
 
 
@@ -148,6 +187,7 @@ class ExerciseIntegrationTest < IntegrationTest
     end.map(&:value)
 
     assert statuses.all? { |status| [302, 303].include?(status) }, "Statuts reçus : #{statuses}"
+    assert_equal 8, count('takes')
     assert_equal 8, count('answers')
   end
 

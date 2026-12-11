@@ -8,7 +8,7 @@ USE MAW11_Looper_RGK;
 CREATE TABLE forms (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(30) NOT NULL,
-    status ENUM('Building', 'Answering', 'Closed')
+    status ENUM('Building', 'Answering', 'Closed') NOT NULL DEFAULT 'Building'
 );
 
 -- FIELDS table
@@ -24,12 +24,22 @@ CREATE TABLE fields (
         ON UPDATE CASCADE
 );
 
--- ANSWERS table (status column from AI)
+-- TAKES table
+CREATE TABLE takes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    take_datetime DATETIME NOT NULL,
+    form_id INT NOT NULL,
+    CONSTRAINT fk_takes_form
+        FOREIGN KEY (form_id) REFERENCES forms(id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+
+-- ANSWERS table
 CREATE TABLE answers (
     id INT AUTO_INCREMENT PRIMARY KEY,
     answer_content VARCHAR(2000),
     nb_input INT NOT NULL DEFAULT 1,
-    answer_datetime DATETIME NOT NULL,
     status ENUM('empty', 'answered', 'answered_long')
         GENERATED ALWAYS AS (
             CASE
@@ -39,8 +49,14 @@ CREATE TABLE answers (
                 END
             ) STORED,
     field_id INT NOT NULL,
+    take_id INT NOT NULL,
     CONSTRAINT fk_answers_fields
         FOREIGN KEY (field_id) REFERENCES fields(id)
         ON DELETE CASCADE
-        ON UPDATE CASCADE
+        ON UPDATE CASCADE,
+    CONSTRAINT fk_answers_takes
+        FOREIGN KEY (take_id) REFERENCES takes(id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+    CONSTRAINT uq_answers_take_field UNIQUE (take_id, field_id)
 );

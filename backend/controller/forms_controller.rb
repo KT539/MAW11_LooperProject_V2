@@ -47,7 +47,7 @@ class FormsController < ParentController
     @form_id = @form.id
     @answer_rows = @form.result_rows.filter_map do |attempt|
       answer = attempt[:answers][@field.id]
-      { attempt_id: attempt[:id], answer: answer } if answer
+      { attempt_id: attempt[:id], date: attempt[:date], answer: answer } if answer
     end
     erb :'field_results.html'
   end
