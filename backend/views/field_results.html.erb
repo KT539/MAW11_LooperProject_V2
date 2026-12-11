@@ -1,4 +1,8 @@
-<!DOCTYPE html>
+<!DOCTYPE html><%#
+View of the answers to one question, opened from a matrix column header.
+@field is the selected question and @answer_rows contains existing answers and their attempt IDs.
+The controller checks that the question belongs to @form before preparing these rows.
+%>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -14,9 +18,13 @@
 </header>
 
 <main class="container field-results">
-  <h1><%= h(@field.label) %></h1>
+  <h1><%= h(@field.label) %></h1><%#
+The table title is this question's label, escaped like all text read from the database.
+%>
 
-  <% if @answer_rows.empty? %>
+  <% if @answer_rows.empty? %><%#
+The empty branch displays a message instead of a table with no data.
+%>
     <p>Aucune réponse enregistrée pour cette question.</p>
   <% else %>
     <table class="field-results-table" aria-label="Réponses à la question">
@@ -27,13 +35,21 @@
         </tr>
       </thead>
       <tbody>
-        <% @answer_rows.each do |row| %>
-          <% answer = row[:answer] %>
+        <% @answer_rows.each do |row| %><%#
+Each prepared entry produces a date on the left and the answer content on the right.
+%>
+          <% answer = row[:answer] %><%#
+The local variable answer refers to the Answer object for the current row.
+%>
           <tr>
             <th scope="row">
-              <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:attempt_id]) %>"><%= h(format_local_datetime(answer.answer_datetime)) %></a>
+              <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:attempt_id]) %>"><%= h(format_local_datetime(answer.answer_datetime)) %></a><%#
+The date link opens the full attempt so its other questions can also be viewed.
+%>
             </th>
-            <td><%= h(answer.detail_content) %></td>
+            <td><%= h(answer.detail_content) %></td><%#
+detail_content is supplied by the model. h converts the content to safe HTML text without changing the saved answer.
+%>
           </tr>
         <% end %>
       </tbody>

@@ -1,8 +1,10 @@
 require_relative 'integration_helper'
 
+# Exercises routing, models, and views through HTTP requests and the MySQL test database.
 class ExerciseIntegrationTest < IntegrationTest
 
 
+  # Covers creation, adding a question, publication, and the first answer submission.
   def test_full_exercise_lifecycle
     post '/traitement', exercise: { title: 'Géographie' }
     assert last_response.redirect?
@@ -28,6 +30,7 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  # Checks navigation between the grid, the attempt detail, and the question detail.
   def test_results_pages_display_answers
     form = create_form('Histoire', 'Answering', ['Année de la bataille de Marignan'])
     field = form.fields.first
@@ -51,6 +54,7 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  # Compares two Zurich local timestamps across all four views that display them.
   def test_result_pages_display_the_local_offset_for_each_date
     previous_timezone = ENV['TZ']
     ENV['TZ'] = 'Europe/Zurich'
@@ -64,22 +68,26 @@ class ExerciseIntegrationTest < IntegrationTest
       '2026-07-14 08:14:15' => 'UTC+2'
     }
 
+    # Inserts the same time of day in winter and summer to isolate the offset calculation.
     timestamps.each do |datetime, offset|
       insert_answer.execute('Réponse', datetime, field.id)
       attempt_path = "#{results_path}/#{DB.last_id}"
       paths = [results_path, "#{results_path}/fields/#{field.id}", attempt_path, "#{attempt_path}/edit"]
 
+      # The grid, both detail pages, and the edit form share the same timestamp format.
       paths.each do |path|
         get path
         assert last_response.ok?
         assert_includes last_response.body, "#{datetime} #{offset}"
       end
     end
+  # Restores the process time zone even if an assertion fails.
   ensure
     ENV['TZ'] = previous_timezone
   end
 
 
+  # Checks that inputs survive an over-limit submission and that the exact limit is accepted.
   def test_list_length_limit_keeps_inputs_when_creating_or_editing
     form = create_form('Limite des listes', 'Answering', ['Commentaire'])
     comment = form.fields.first
@@ -98,6 +106,7 @@ class ExerciseIntegrationTest < IntegrationTest
     assert_includes last_response.body, 'Texte conservé'
     assert_equal 0, count('answers')
 
+    # An uneven split is valid as long as the total is at most 2,000 characters.
     accepted_values = values.merge(list.id.to_s => ['a' * 1500, 'b' * 491])
     post "#{path}/fulfillments", answers: accepted_values
     assert last_response.redirect?
@@ -117,6 +126,7 @@ class ExerciseIntegrationTest < IntegrationTest
     values.fetch(list.id.to_s).each { |value| assert_includes last_response.body, %(value="#{value}") }
     assert_equal list_answer.answer_content, form.result_rows.first.fetch(:answers).fetch(list.id).answer_content
 
+    # One input can use the full budget. Editing updates the existing attempt.
     edited_values = values.merge(list.id.to_s => ['', 'x' * 1991])
     post edit_path, answers: edited_values
     assert last_response.redirect?
@@ -127,6 +137,7 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  # A missing title and an invalid submission both fail without a partial insert.
   def test_invalid_data_returns_422_and_saves_nothing
     post '/traitement', exercise: { title: '' }
     assert_equal 422, last_response.status
@@ -140,17 +151,20 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  # Checks restrictions on submission, question editing, and status transitions.
   def test_actions_respect_exercise_status
     building = create_form('En construction', 'Building', ['Question'])
     answering = create_form('En réponse', 'Answering', ['Question'])
     closed = create_form('Fermé', 'Closed', ['Question'])
 
+    # Only exercises in Answering accept submissions.
     [building, closed].each do |form|
       post "/exercises/#{form.id}/fulfillments", answers: { form.fields.first.id.to_s => 'Réponse' }
       assert_equal 404, last_response.status, "réponse acceptée pour un exercice #{form.status}"
     end
     assert_equal 0, count('answers')
 
+    # Question management requires Building status.
     [answering, closed].each do |form|
       get "/exercises/#{form.id}/fields"
       assert_equal 404, last_response.status, "page des champs affichée pour un exercice #{form.status}"
@@ -166,6 +180,7 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  # Checks missing IDs, nonnumeric IDs, and IDs that belong to another exercise.
   def test_unknown_or_foreign_ids_return_404
     form = create_form('Exercice A', 'Building', ['Question A'])
     other_form = create_form('Exercice B', 'Building', ['Question B'])
@@ -189,6 +204,7 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  # Checks cascade deletion and verifies that the unrelated exercise still exists.
   def test_deleting_exercise_deletes_fields_and_answers
     form = create_form('À supprimer', 'Answering', ['Question 1', 'Question 2'])
     field_ids = form.fields.map { |field| field.id.to_s }

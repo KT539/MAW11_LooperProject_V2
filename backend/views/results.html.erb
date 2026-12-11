@@ -1,4 +1,9 @@
-<!DOCTYPE html>
+<!DOCTYPE html><%#
+Overview of an exercise's results.
+The controller supplies @fields for the columns and @result_rows for the rows prepared by the models.
+Each row associates a date and attempt ID with a hash of answers indexed by question ID.
+This matrix displays indicators rather than answer text. Its links open the detail views.
+%>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -14,45 +19,78 @@
 </header>
 
 <main class="container results-container">
-  <% if @fields.empty? %>
+  <% if @fields.empty? %><%#
+With no questions, only this message is displayed. The table is reserved for the branch where questions exist.
+%>
     <p>Cet exercice ne contient aucune question.</p>
   <% else %>
-    <table class="results-matrix" aria-label="Résultats de l’exercice">
+    <table class="results-matrix" aria-label="Résultats de l’exercice"><%#
+The first column contains dates. Each question then supplies a column and one cell per attempt.
+%>
       <thead>
       <tr>
         <th scope="col">Take</th>
-        <% @fields.each do |field| %>
+        <% @fields.each do |field| %><%#
+This first loop builds the columns in the question order read from the database.
+%>
           <th scope="col">
-            <a href="/exercises/<%= h(@form_id) %>/results/fields/<%= h(field.id) %>"><%= h(field.label) %></a>
+            <a href="/exercises/<%= h(@form_id) %>/results/fields/<%= h(field.id) %>"><%= h(field.label) %></a><%#
+The column title opens answers to this specific question across all attempts for this exercise.
+%>
           </th>
         <% end %>
       </tr>
       </thead>
       <tbody>
-      <% if @result_rows.empty? %>
-        <tr><td colspan="<%= @fields.length + 1 %>">Aucune réponse enregistrée pour cet exercice.</td></tr>
+      <% if @result_rows.empty? %><%#
+Questions can exist without any attempts. A message row then replaces the data rows.
+%>
+        <tr><td colspan="<%= @fields.length + 1 %>">Aucune réponse enregistrée pour cet exercice.</td></tr><%#
+The message cell spans all question columns plus the Take column.
+%>
       <% end %>
-      <% @result_rows.each do |row| %>
+      <% @result_rows.each do |row| %><%#
+One table row is produced per prepared attempt. The view does not execute any SQL queries.
+%>
         <tr>
           <th scope="row" class="take-date">
-            <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:id]) %>">
-              <%= h(format_local_datetime(row[:date])) %>
+            <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:id]) %>"><%#
+The row ID opens its detail page and retrieves the complete set of answers belonging to that row.
+%>
+              <%= h(format_local_datetime(row[:date])) %><%#
+The helper displays the date and its UTC offset. h escapes the resulting text before insertion.
+%>
             </a>
           </th>
-          <% @fields.each do |field| %>
-            <% answer = row[:answers][field.id] %>
+          <% @fields.each do |field| %><%#
+For each attempt, the loop visits every question again to keep exactly the same columns.
+%>
+            <% answer = row[:answers][field.id] %><%#
+The question ID retrieves the Answer object for this cell. A missing key returns nil.
+%>
             <td class="answer">
-              <% if !answer || answer.empty? %>
+              <% if !answer || answer.empty? %><%#
+The cross represents an absent answer or one the model considers empty.
+The logical or avoids calling empty? when answer is nil.
+%>
                     <span class="answer-icon empty" role="img" aria-label="Aucune réponse" title="Aucune réponse">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff5263" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff5263" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg><%#
+The SVG draws a red cross without an external font. The span's accessibility attributes explain its meaning.
+%>
                     </span>
-              <% elsif answer.long? %>
+              <% elsif answer.long? %><%#
+The model recognizes the long-answer state. This branch selects the green double check mark.
+%>
                     <span class="answer-icon" role="img" aria-label="Réponse longue" title="Réponse longue">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#419d78" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l4 4L18 2M4 15l4 4L20 7" /></svg>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#419d78" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l4 4L18 2M4 15l4 4L20 7" /></svg><%#
+The two paths form the double check mark. The drawing is hidden from screen readers because the span already has a label.
+%>
                     </span>
               <% else %>
                     <span class="answer-icon" role="img" aria-label="Réponse courte" title="Réponse courte">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#419d78" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6" /></svg>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#419d78" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6" /></svg><%#
+The final branch draws a single check mark for other answers that are present and not empty.
+%>
                     </span>
               <% end %>
             </td>

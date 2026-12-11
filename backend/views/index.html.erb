@@ -1,12 +1,20 @@
-<!DOCTYPE html>
+<!DOCTYPE html><%#
+Home view displayed when the site root is visited.
+This page contains the three main entry points and does not load any MySQL data.
+ERB comment blocks are removed before the HTML is sent to the browser.
+%>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
   <title>ExerciseLooper</title>
-  <link rel="stylesheet" href="/assets/style.css" />
+  <link rel="stylesheet" href="/assets/style.css" /><%#
+The path starts with / and remains valid regardless of the current URL. Rack serves the CSS under /assets.
+%>
 </head>
 <body>
-  <header class="dashboard">
+  <header class="dashboard"><%#
+The logo and site name make up the header. The dashboard and container classes are defined in the stylesheet.
+%>
     <section class="container">
       <p><img src="/assets/logo.png" alt="Logo" /></p>
       <h1>Exercise<br>Looper</h1>
@@ -14,15 +22,23 @@
   </header>
 
   <div class="container dashboard">
-    <section class="row">
+    <section class="row"><%#
+The CSS grid arranges the three links in columns according to the available width.
+%>
       <div class="column">
-        <a class="button answering column" href="/exercises/answering">Take an exercise</a>
+        <a class="button answering column" href="/exercises/answering">Take an exercise</a><%#
+This GET link opens exercises in the Answering state, which the user can select to answer.
+%>
       </div>
       <div class="column">
-        <a class="button managing column" href="/exercises/new">Create an exercise</a>
+        <a class="button managing column" href="/exercises/new">Create an exercise</a><%#
+This link displays the creation form. The database record is created only after the form is submitted with POST.
+%>
       </div>
       <div class="column">
-        <a class="button results column" href="/exercises">Manage an exercise</a>
+        <a class="button results column" href="/exercises">Manage an exercise</a><%#
+This entry opens exercise management, where exercises are grouped by state.
+%>
       </div>
     </section>
   </div>

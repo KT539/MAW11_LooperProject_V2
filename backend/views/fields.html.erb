@@ -1,4 +1,9 @@
-<!DOCTYPE html>
+<!DOCTYPE html><%#
+View of the questions in an exercise being prepared, rendered by FieldsController.
+@form contains the exercise, @form_id its ID, and @fields its Field objects.
+The left section lists questions and the right section allows new questions to be added.
+The controller reads the field[label], field[value_kind], and field[nb_input] parameters.
+%>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -9,7 +14,9 @@
 <header class="heading managing">
   <section class="container">
     <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
-    <span class="exercise-label">Exercise: <a href="/exercises/<%= h(@form_id) %>/fields"><%= h(@form.name) %></a></span>
+    <span class="exercise-label">Exercise: <a href="/exercises/<%= h(@form_id) %>/fields"><%= h(@form.name) %></a></span><%#
+The escaped title belongs to the selected exercise. The link returns to that exercise's own question list.
+%>
   </section>
 </header>
 
@@ -26,13 +33,19 @@
         </tr>
         </thead>
         <tbody>
-        <% @fields.each do |field| %>
+        <% @fields.each do |field| %><%#
+One row is generated per question. The Field model supplies the label and type readers.
+%>
           <tr>
             <td><%= h(field.label) %></td>
             <td><%= h(field.type) %></td>
             <td>
-              <a class="icon-button" href="/exercises/<%= h(@form_id) %>/fields/<%= h(field.id) %>/edit" title="Update"><i class="fa fa-edit"></i></a>
-              <form action="/exercises/<%= h(@form_id) %>/fields/<%= h(field.id) %>/delete" method="post" style="display:inline">
+              <a class="icon-button" href="/exercises/<%= h(@form_id) %>/fields/<%= h(field.id) %>/edit" title="Update"><i class="fa fa-edit"></i></a><%#
+The edit GET includes the exercise and question IDs so their relationship can be checked on the server.
+%>
+              <form action="/exercises/<%= h(@form_id) %>/fields/<%= h(field.id) %>/delete" method="post" style="display:inline"><%#
+The POST form requests deletion of this specific question. Displaying it inline keeps the button aligned.
+%>
                 <button type="submit" class="icon-button icon-delete" title="Delete"><i class="fa fa-trash-alt"></i></button>
               </form>
             </td>
@@ -41,9 +54,13 @@
         </tbody>
       </table>
 
-      <details>
+      <details><%#
+details and summary provide a native expandable confirmation without JavaScript.
+%>
         <summary class="button"><i class="fa fa-comment"></i> Complete and be ready for answers</summary>
-        <form action="/exercises/<%= h(@form_id) %>/complete" method="post">
+        <form action="/exercises/<%= h(@form_id) %>/complete" method="post"><%#
+The Confirm button requests a change to Answering. Form.complete requires at least one question.
+%>
           <p>Are you sure? You will no longer be able to edit this exercise.</p>
           <button type="submit">Confirm</button>
         </form>
@@ -52,32 +69,46 @@
 
     <section class="column">
       <h1>New Field</h1>
-      <form action="/exercises/<%= h(@form_id) %>/fields" method="post" class="field-editor">
+      <form action="/exercises/<%= h(@form_id) %>/fields" method="post" class="field-editor"><%#
+This POST creates a Field in the exercise identified by the URL. It is separate from the deletion forms.
+%>
         <div class="field">
           <label for="field_label">Label</label>
-          <input type="text" name="field[label]" id="field_label" maxlength="50" required />
+          <input type="text" name="field[label]" id="field_label" maxlength="50" required /><%#
+The label is required and limited to 50 characters in the interface. The model also validates it before the INSERT.
+%>
         </div>
 
         <div class="field">
           <label for="field_value_kind">Value kind</label>
           <select name="field[value_kind]" id="field_value_kind">
-            <% FIELD_TYPES.each do |kind| %>
-              <option<%= ' selected="selected"' if kind == FIELD_TYPES.first %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option>
+            <% FIELD_TYPES.each do |kind| %><%#
+Allowed internal type values come from the configuration. FIELD_TYPE_LABELS supplies their visible labels.
+%>
+              <option<%= ' selected="selected"' if kind == FIELD_TYPES.first %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option><%#
+The first option is selected by default. value is sent to the server while the text between the tags is displayed.
+%>
             <% end %>
           </select>
         </div>
 
-        <div class="field field-list-size">
+        <div class="field field-list-size"><%#
+This setting applies to lists of lines. The model uses a single input for other types.
+%>
           <label for="field_nb_input">Number of inputs (List of single lines)</label>
           <select name="field[nb_input]" id="field_nb_input">
-            <% (1..Field::MAX_LIST_INPUTS).each do |count| %>
+            <% (1..Field::MAX_LIST_INPUTS).each do |count| %><%#
+The menu offers the input counts allowed by Field. The model also validates the submitted value.
+%>
               <option value="<%= count %>"><%= count %></option>
             <% end %>
           </select>
         </div>
 
         <div class="actions">
-          <input type="submit" value="Create Field" />
+          <input type="submit" value="Create Field" /><%#
+After saving, the controller redirects to this page and the questions are read from the database again.
+%>
         </div>
       </form>
     </section>

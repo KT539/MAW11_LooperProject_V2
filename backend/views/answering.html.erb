@@ -1,4 +1,8 @@
-<!DOCTYPE html>
+<!DOCTYPE html><%#
+View for choosing an exercise available for a new attempt.
+FormsController supplies @answering_forms after selecting Form objects in the Answering state.
+Variables prefixed with @ come from the controller here. form is local to each loop iteration.
+%>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -13,12 +17,20 @@
 </header>
 
 <main class="container">
-  <ul class="ansering-list">
-    <% @answering_forms.each do |form| %>
+  <ul class="ansering-list"><%#
+Each item in this list becomes an exercise card with its name and a link to start answering.
+%>
+    <% @answering_forms.each do |form| %><%#
+each generates one card per exercise. An empty array produces no cards.
+%>
       <li class="row">
         <div class="column card">
-          <div class="title"><%= h(form.name) %></div>
-          <a class="button" href="/exercises/<%= h(form.id) %>/fulfillments/new">Take it</a>
+          <div class="title"><%= h(form.name) %></div><%#
+h escapes HTML characters in the title read from the database so the text cannot become a tag.
+%>
+          <a class="button" href="/exercises/<%= h(form.id) %>/fulfillments/new">Take it</a><%#
+The button opens THIS exercise's questionnaire. Its ID in the URL becomes the GET route's form_id parameter.
+%>
         </div>
       </li>
     <% end %>

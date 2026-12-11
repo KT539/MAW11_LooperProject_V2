@@ -1,4 +1,9 @@
-<!DOCTYPE html>
+<!DOCTYPE html><%#
+View for editing an existing attempt while the exercise remains in the Answering state.
+FormsController supplies @attempt and prepares the same form data as for a new attempt.
+@answer_values contains saved answers or the latest input if a list exceeds its limit.
+Question IDs connect each submitted value to the correct answer during the update.
+%>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -18,41 +23,79 @@
 <main class="container">
   <h1>Modifier les réponses de la tentative</h1>
   <p>
-    <% if @attempt[:date] %>
+    <% if @attempt[:date] %><%#
+The date is displayed only when it exists. The helper formats it with the value's UTC offset.
+%>
       Tentative du <%= h(format_local_datetime(@attempt[:date])) %>
     <% end %>
   </p>
 
-  <form action="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>/edit"
+  <form action="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>/edit"<%#
+The URL contains the ID of the attempt being edited. The POST updates that attempt rather than creating a new one.
+%>
         method="post" class="fulfillment-form">
-    <% @fields.each do |field| %>
-      <% value = @answer_values[field.id.to_s] %>
+    <% @fields.each do |field| %><%#
+The loop follows the question order supplied by the controller to build the questionnaire fields.
+%>
+      <% value = @answer_values[field.id.to_s] %><%#
+HTTP parameters have string keys. to_s lets this lookup use the question ID to retrieve its value.
+The controller supplies saved answers or the values submitted with an invalid form so the user's input is preserved.
+%>
       <div class="field">
-        <% if field.single_line_list? %>
-          <% list_values = Array(value) %>
-          <% error = @list_errors[field.id] %>
-          <% error_id = "answer_#{field.id}_error" %>
-          <fieldset class="list-answer"<% if error %> aria-describedby="<%= h(error_id) %>"<% end %>>
+        <% if field.single_line_list? %><%#
+A list question has several inputs. Other question types use a single input or a multiline text area.
+%>
+          <% list_values = Array(value) %><%#
+Array ensures the value is a collection and turns a missing value into an empty array.
+%>
+          <% error = @list_errors[field.id] %><%#
+The controller attaches a message to this question when a list exceeds its total character budget.
+%>
+          <% error_id = "answer_#{field.id}_error" %><%#
+This unique HTML ID connects the input group to its error message through aria-describedby.
+%>
+          <fieldset class="list-answer"<% if error %> aria-describedby="<%= h(error_id) %>"<% end %>><%#
+fieldset and legend group the inputs for one question. The description attribute is added only when an error exists.
+%>
             <legend><%= h(field.label) %></legend>
             <% if error %>
-              <p class="list-answer-error" id="<%= h(error_id) %>" role="alert"><%= h(error) %></p>
+              <p class="list-answer-error" id="<%= h(error_id) %>" role="alert"><%= h(error) %></p><%#
+The alert role makes accessibility tools announce the error message. h also escapes this message.
+%>
             <% end %>
             <ol role="list">
-              <% field.nb_input.times do |index| %>
-                <% input_id = "answer_#{field.id}_#{index + 1}" %>
+              <% field.nb_input.times do |index| %><%#
+nb_input determines the number of inputs. times supplies a zero-based index.
+%>
+                <% input_id = "answer_#{field.id}_#{index + 1}" %><%#
+The ID combines the question and input number to avoid duplicates and connect each label to the correct input.
+%>
                 <li>
-                  <label for="<%= h(input_id) %>"><%= ('a'.ord + index).chr %>)</label>
-                  <input type="text" name="answers[<%= h(field.id) %>][]"
+                  <label for="<%= h(input_id) %>"><%= ('a'.ord + index).chr %>)</label><%#
+ord returns the character code for a. chr converts the incremented code back to a letter to produce a, b, c, and so on.
+%>
+                  <input type="text" name="answers[<%= h(field.id) %>][]"<%#
+The empty brackets after the question ID make the controller receive an array of strings for this list question.
+%>
                          id="<%= h(input_id) %>"
-                         maxlength="<%= @list_text_limits.fetch(field.id) %>"
-                         value="<%= h(list_values[index]) %>" />
+                         maxlength="<%= @list_text_limits.fetch(field.id) %>"<%#
+The controller calculates the space left after list markers and separators within the total limit of 2,000 characters.
+This HTML limit applies to each input and cannot enforce the combined length. The model checks that total again.
+%>
+                         value="<%= h(list_values[index]) %>" /><%#
+An existing value is shown again at its own index. A missing entry becomes an empty input after passing through h.
+%>
                 </li>
               <% end %>
             </ol>
           </fieldset>
         <% else %>
-          <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
-          <% if field.type == 'single_line' %>
+          <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label><%#
+For non-list question types, the label and control share an ID based on the question.
+%>
+          <% if field.type == 'single_line' %><%#
+The single_line type displays a one-line input. The other branch displays a textarea for multiple lines.
+%>
             <input type="text"
                    name="answers[<%= h(field.id) %>]"
                    id="answer_<%= h(field.id) %>"
@@ -68,9 +111,16 @@
       </div>
     <% end %>
 
-    <div class="actions">
-      <input type="submit" value="Enregistrer les modifications" />
-      <a href="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>">Annuler</a>
+    <div class="actions"><%#
+Inputs remain optional so an attempt can also be saved with blank answers.
+The models validate the structure, IDs, and lengths before changing answers in the database.
+%>
+      <input type="submit" value="Enregistrer les modifications" /><%#
+Submitting the form saves the answers and redirects to this attempt's detail page.
+%>
+      <a href="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>">Annuler</a><%#
+Cancel is a GET link to the detail page. It does not submit the form changes.
+%>
     </div>
   </form>
 </main>

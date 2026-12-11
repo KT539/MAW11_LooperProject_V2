@@ -1,4 +1,8 @@
-<!DOCTYPE html>
+<!DOCTYPE html><%#
+View for editing a saved question.
+FieldsController supplies @field, @form_id, and @field_id after checking that the question belongs to the exercise.
+The label, type, and number of inputs are prefilled and sent back to the server with POST.
+%>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -9,39 +13,58 @@
 <header class="heading managing">
   <section class="container">
     <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
-    <span class="exercise-label">Exercise: <a href="/exercises/<%= h(@form_id) %>/fields">Retour</a></span>
+    <span class="exercise-label">Exercise: <a href="/exercises/<%= h(@form_id) %>/fields">Retour</a></span><%#
+The Back link opens this exercise's questions rather than the general exercise list.
+%>
   </section>
 </header>
 
 <main class="container">
   <h1>Editing Field</h1>
 
-  <form action="/exercises/<%= h(@form_id) %>/fields/<%= h(@field_id) %>/update" method="post" class="field-editor">
+  <form action="/exercises/<%= h(@form_id) %>/fields/<%= h(@field_id) %>/update" method="post" class="field-editor"><%#
+The action contains both IDs. The controller finds this question and then calls its update method.
+%>
     <div class="field">
       <label for="field_label">Label</label>
-      <input type="text" value="<%= h(@field.label) %>" name="field[label]" id="field_label" maxlength="50" required />
+      <input type="text" value="<%= h(@field.label) %>" name="field[label]" id="field_label" maxlength="50" required /><%#
+The current value is escaped with h, including inside the quoted value attribute.
+The name field[label] tells the server where to read the new label.
+%>
     </div>
 
     <div class="field">
       <label for="field_value_kind">Value kind</label>
       <select name="field[value_kind]" id="field_value_kind">
-        <% FIELD_TYPES.each do |kind| %>
-          <option<%= ' selected="selected"' if kind == @field.type %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option>
+        <% FIELD_TYPES.each do |kind| %><%#
+One option is generated for each allowed type. Comparing it with @field.type preserves the current selection.
+%>
+          <option<%= ' selected="selected"' if kind == @field.type %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option><%#
+The conditional expression writes selected only for the matching option. Other options do not receive that attribute.
+%>
         <% end %>
       </select>
     </div>
 
-    <div class="field field-list-size">
+    <div class="field field-list-size"><%#
+The input count applies to the list-of-lines type. The models use a single input for other types regardless of this setting.
+%>
       <label for="field_nb_input">Number of inputs (List of single lines)</label>
       <select name="field[nb_input]" id="field_nb_input">
-        <% (1..Field::MAX_LIST_INPUTS).each do |count| %>
-          <option value="<%= count %>"<%= ' selected="selected"' if count == @field.nb_input %>><%= count %></option>
+        <% (1..Field::MAX_LIST_INPUTS).each do |count| %><%#
+The maximum comes from the Field model so the view and validations use the same set of allowed values.
+%>
+          <option value="<%= count %>"<%= ' selected="selected"' if count == @field.nb_input %>><%= count %></option><%#
+The count matching @field.nb_input is preselected. The selected value is submitted as field[nb_input].
+%>
         <% end %>
       </select>
     </div>
 
     <div class="actions">
-      <input type="submit" value="Update Field" />
+      <input type="submit" value="Update Field" /><%#
+The button saves the new values. Model validations supplement the HTML checks.
+%>
     </div>
   </form>
 </main>
