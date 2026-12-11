@@ -1,38 +1,36 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8" />
-  <title>Modifier une tentative — <%= h(@form.name) %></title>
-  <link rel="stylesheet" href="/assets/style.css" />
-</head>
-<body>
-<header class="heading answering">
-  <section class="container">
-    <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
-    <span class="exercise-label">Exercice :
-      <a href="/exercises/<%= h(@form_id) %>/results"><%= h(@form.name) %></a>
-    </span>
-  </section>
-</header>
+<%
+  @page = {
+    header: 'heading answering',
+    title: "Modifier une tentative — #{@form.name}",
+    prefix: 'Exercice : ',
+    label: @form.name,
+    href: "/exercises/#{@form_id}/results"
+  }
+%>
 
 <main class="container">
   <h1>Modifier les réponses de la tentative</h1>
+  <%= erb :validation_message, layout: false %>
   <p>
     <% if @attempt[:date] %>
-      Tentative du <%= h(@attempt[:date].strftime('%Y-%m-%d %H:%M:%S UTC')) %>
+      Tentative du <%= h(format_local_datetime(@attempt[:date])) %>
     <% end %>
   </p>
 
   <form action="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>/edit"
         method="post" class="fulfillment-form">
     <% @fields.each do |field| %>
-      <% answer = @attempt[:answers][field.id] %>
-      <% content = answer ? answer.answer_content.to_s : '' %>
+      <% value = @answer_values[field.id.to_s] %>
       <div class="field">
         <% if field.single_line_list? %>
-          <% list_values = answer ? answer.list_values(field.nb_input) : [] %>
-          <fieldset class="list-answer">
+          <% list_values = Array(value) %>
+          <% error = @list_errors[field.id] %>
+          <% error_id = "answer_#{field.id}_error" %>
+          <fieldset class="list-answer"<% if error %> aria-describedby="<%= h(error_id) %>"<% end %>>
             <legend><%= h(field.label) %></legend>
+            <% if error %>
+              <p class="list-answer-error" id="<%= h(error_id) %>" role="alert"><%= h(error) %></p>
+            <% end %>
             <ol role="list">
               <% field.nb_input.times do |index| %>
                 <% input_id = "answer_#{field.id}_#{index + 1}" %>
@@ -40,7 +38,7 @@
                   <label for="<%= h(input_id) %>"><%= ('a'.ord + index).chr %>)</label>
                   <input type="text" name="answers[<%= h(field.id) %>][]"
                          id="<%= h(input_id) %>"
-                         maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
+                         maxlength="<%= @list_text_limits.fetch(field.id) %>"
                          value="<%= h(list_values[index]) %>" />
                 </li>
               <% end %>
@@ -53,12 +51,13 @@
                    name="answers[<%= h(field.id) %>]"
                    id="answer_<%= h(field.id) %>"
                    maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
-                   value="<%= h(content) %>" />
+                   value="<%= h(value) %>" />
           <% else %>
             <textarea name="answers[<%= h(field.id) %>]"
                       id="answer_<%= h(field.id) %>"
                       maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
-                      rows="2"><%= h(content) %></textarea>
+                      rows="2">
+<%= h(value) %></textarea>
           <% end %>
         <% end %>
       </div>
@@ -70,5 +69,3 @@
     </div>
   </form>
 </main>
-</body>
-</html>

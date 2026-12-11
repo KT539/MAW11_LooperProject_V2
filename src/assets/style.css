@@ -203,6 +203,11 @@ select:focus {
   border: 0;
 }
 
+.list-answer-error {
+  color: #a1222d;
+  margin-bottom: .8rem;
+}
+
 .list-answer ol {
   list-style: none;
   margin: 0;
@@ -228,6 +233,13 @@ label,
   font-size: 1.6rem;
   font-weight: 700;
   margin-bottom: .5rem;
+}
+
+.validation-message {
+  background: #fff3f4;
+  border-left: .3rem solid #a1222d;
+  color: #821d27;
+  padding: .8rem 1.2rem;
 }
 
 div.field,
@@ -581,6 +593,108 @@ button.icon-delete:hover {
   color: rgba(244, 88, 102, 1);
 }
 
+.delete-confirmation[popover] {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 42rem;
+  max-width: calc(100% - 3.2rem);
+  height: fit-content;
+  max-height: calc(100% - 3.2rem);
+  margin: auto;
+  padding: clamp(1.6rem, 5vw, 2.4rem);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: #28343f;
+  background: #fff;
+  border: .1rem solid #e3dfe6;
+  border-radius: .8rem;
+  box-shadow: 0 1.4rem 4rem rgba(35, 27, 44, .18);
+}
+
+.delete-confirmation[popover]:popover-open {
+  display: block;
+}
+
+.delete-confirmation::backdrop {
+  background: rgba(35, 27, 44, .34);
+}
+
+.delete-confirmation h2 {
+  margin: 0 0 .8rem;
+  font-size: 2.1rem;
+  line-height: 1.25;
+}
+
+.delete-confirmation p {
+  margin: 0 0 1.2rem;
+  color: #495561;
+}
+
+.delete-confirmation form {
+  margin: 0;
+}
+
+.delete-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .8rem;
+  margin-top: 1.8rem;
+}
+
+.delete-confirmation-actions button {
+  height: auto;
+  min-height: 4rem;
+  margin: 0;
+  padding: .8rem clamp(.8rem, 3.5vw, 1.4rem);
+  border-radius: .5rem;
+  font-size: 1.4rem;
+  line-height: 1.25;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.delete-confirmation-cancel {
+  color: #394651;
+  background-color: #f6f7f9;
+  border-color: #d9dde2;
+}
+
+.delete-confirmation-cancel:hover,
+.delete-confirmation-cancel:focus {
+  color: #28343f;
+  background-color: #eef0f3;
+  border-color: #c9cfd7;
+}
+
+.delete-confirmation-submit {
+  color: #fff;
+  background-color: #b32636;
+  border-color: #b32636;
+}
+
+.delete-confirmation-submit:hover,
+.delete-confirmation-submit:focus {
+  color: #fff;
+  background-color: #982030;
+  border-color: #982030;
+}
+
+.icon-delete[popovertarget]:focus-visible,
+.delete-confirmation-actions button:focus-visible {
+  outline: .2rem solid #7642a3;
+  outline-offset: .2rem;
+}
+
 .img-error {
   border-image: 90%;
+}
+
+.error-message {
+  padding: 1rem 1.5rem;
+  border-left: 0.4rem solid rgba(244, 88, 102, 1);
+  background-color: rgba(244, 88, 102, 0.1);
+  font-weight: bold;
 }

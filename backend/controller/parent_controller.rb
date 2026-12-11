@@ -3,6 +3,8 @@ class ParentController < Sinatra::Base
   set :static, false
   set :show_exceptions, false
 
+  helpers ViewHelpers
+
   before do
     path = request.path_info
     next if path.start_with?('/assets/')
@@ -16,13 +18,24 @@ class ParentController < Sinatra::Base
     redirect clean_path, (request.get? || request.head? ? 301 : 308)
   end
 
+  # shows the validation message and a link back to the page the user came from
   error ValidationError do
-    status 422
-    erb :'error422.html'
+    @back_path = referer_path
+    render_validation_error(env.fetch('sinatra.error'))
   end
 
-  def h(value)
-    Rack::Utils.escape_html(value.to_s)
+  def render_validation_error(error, template = :'error422.html')
+    @validation_message = error.message
+    status 422
+    erb template
+  end
+
+  # returns the path of the previous page only if it is on this website, so the link can't lead elsewhere (!from Claude!)
+  def referer_path
+    uri = URI.parse(request.referer.to_s)
+    uri.path if uri.host == request.host && uri.path&.start_with?('/')
+  rescue URI::InvalidURIError
+    nil
   end
 
   def find_form!
@@ -50,13 +63,20 @@ class ParentController < Sinatra::Base
     field
   end
 
+  # shows the message given to halt 404 (e.g. 'Exercice introuvable.'), or a generic one for an unknown address
   not_found do
     status 404
+    halt_message = response.body.is_a?(Array) ? response.body.join : ''
+    @error_message = halt_message.empty? ? "La page demandée n'existe pas." : halt_message
+    @back_path = referer_path
     erb :'error404.html'
   end
 
+  # the technical details of the error are never shown to the user
   error 500 do
     status 500
+    @error_message = 'Une erreur inattendue est survenue sur le serveur.'
+    @back_path = referer_path
     erb :'error500.html'
   end
 end

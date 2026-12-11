@@ -1,24 +1,39 @@
 class Answer
   MAX_CONTENT_LENGTH = 2000
 
-  attr_reader :id, :field_id, :answer_content, :answer_datetime, :status
+  class ListLengthError < ValidationError
+    attr_reader :overflows
+
+    def initialize(overflows)
+      @overflows = overflows
+      super("Une liste dépasse la limite de #{MAX_CONTENT_LENGTH} caractères.")
+    end
+  end
+
+  def self.list_text_limit(input_count)
+    MAX_CONTENT_LENGTH - format_list([], input_count).length
+  end
+
+  attr_reader :id, :field_id, :take_id, :take_datetime, :answer_content, :status
 
   def initialize(attributes)
     @id = attributes['id']
     @field_id = attributes['field_id']
+    @take_id = attributes['take_id']
+    @take_datetime = attributes['take_datetime']
     @answer_content = attributes['answer_content']
-    @answer_datetime = attributes['answer_datetime']
     @status = attributes['status']
   end
 
   def self.all_for_form(form_id)
     rows = DB.prepare(<<~SQL).execute(form_id)
-      SELECT answers.id, answers.field_id, answers.answer_content, answers.answer_datetime,
-             answers.status, answers.nb_input, fields.type AS field_type
+      SELECT answers.id, answers.field_id, answers.take_id, takes.take_datetime,
+             answers.answer_content, answers.status, answers.nb_input, fields.type AS field_type
       FROM answers
+      INNER JOIN takes ON takes.id = answers.take_id
       INNER JOIN fields ON fields.id = answers.field_id
-      WHERE fields.form_id = ?
-      ORDER BY answers.answer_datetime IS NULL, answers.answer_datetime, answers.id
+      WHERE takes.form_id = ?
+      ORDER BY takes.take_datetime, takes.id, answers.field_id
     SQL
     rows.map do |row|
       # Le gabarit seul est une réponse vide, même si la chaîne contient ses repères.
@@ -38,16 +53,23 @@ class Answer
 
     raise ValidationError, 'Question invalide pour cet exercice.' unless (values.keys - field_ids).empty?
 
+    overflows = {}
     responses = fields.map do |field|
       value = values[field.id.to_s]
       content = content_for(field, value)
 
       if content.length > MAX_CONTENT_LENGTH
-        raise ValidationError, "Une réponse ne doit pas dépasser #{MAX_CONTENT_LENGTH} caractères."
+        unless field.single_line_list?
+          raise ValidationError, "Une réponse ne doit pas dépasser #{MAX_CONTENT_LENGTH} caractères."
+        end
+
+        overflows[field.id] = content.length - MAX_CONTENT_LENGTH
       end
 
       [field.id, content]
     end
+
+    raise ListLengthError.new(overflows) unless overflows.empty?
 
     responses
   end
@@ -81,12 +103,15 @@ class Answer
     responses = validate_values!(fields, values)
     input_counts = fields.to_h { |field| [field.id, field.nb_input] }
 
-    submitted_at = Time.now
     DB.query('START TRANSACTION')
     begin
-      statement = DB.prepare('INSERT INTO answers (answer_content, answer_datetime, field_id, nb_input) VALUES (?, ?, ?, ?)')
+      # every submission creates a take, and all answers are tied to that take
+      DB.prepare('INSERT INTO takes (take_datetime, form_id) VALUES (?, ?)').execute(Time.now, form_id)
+      take_id = DB.last_id
+
+      statement = DB.prepare('INSERT INTO answers (answer_content, field_id, take_id, nb_input) VALUES (?, ?, ?, ?)')
       responses.each do |field_id, content|
-        statement.execute(content, submitted_at, field_id, input_counts.fetch(field_id))
+        statement.execute(content, field_id, take_id, input_counts.fetch(field_id))
       end
       DB.query('COMMIT')
     rescue StandardError
@@ -96,27 +121,18 @@ class Answer
     responses.length
   end
 
+  # 1 take = 1 line, in chronological order, with all answers tied to each question
   def self.result_rows_for_form(form_id)
-    answers_by_date = all_for_form(form_id).group_by { |answer| answer.answer_datetime }
-    result_rows = []
-
-    answers_by_date.each do |date, answers|
-      answers_by_field = answers.group_by { |answer| answer.field_id }
-      answers_by_field.values.map(&:length).max.times do |index|
-        attempt_answers = answers_by_field.transform_values { |values| values[index] }
-        result_rows << {
-          # Une réponse de cette ligne fournit un identifiant unique au lien.
-          id: attempt_answers.values.compact.map(&:id).min,
-          date: date,
-          answers: attempt_answers
-        }
-      end
+    all_for_form(form_id).group_by(&:take_id).map do |take_id, answers|
+      {
+        id: take_id,
+        date: answers.first.take_datetime,
+        answers: answers.to_h { |answer| [answer.field_id, answer] }
+      }
     end
-
-    result_rows
   end
 
-  def self.update_attempt(form_id, attempt_id, values)
+  def self.update_attempt(form_id, take_id, values)
     DB.query('START TRANSACTION')
     begin
       # Vérification du statut de l'exercice
@@ -127,59 +143,34 @@ class Answer
       raise ValidationError, 'Exercice introuvable.' unless form_row
       raise ValidationError, 'Cet exercice est clôturé : modification interdite.' unless form_row['status'] == 'Answering'
 
+      # La tentative doit appartenir à cet exercice
+      take_row = DB.prepare('SELECT id FROM takes WHERE id = ? AND form_id = ?').execute(take_id, form_id).first
+      raise ValidationError, 'Tentative introuvable.' unless take_row
+
       fields = Field.all_for_form(form_id)
-
-      attempt = result_rows_for_form(form_id).find do |row|
-        row[:id].to_s == attempt_id.to_s
-      end
-
-      raise ValidationError, 'Tentative introuvable.' unless attempt
-
       responses = validate_values!(fields, values)
-
-      # Nouvelle date de modification
-      submitted_at = Time.now
-
       input_counts = fields.to_h { |field| [field.id, field.nb_input] }
 
-      statement_update = DB.prepare(
-        'UPDATE answers SET answer_content = ?, answer_datetime = ?, nb_input = ? WHERE id = ? AND field_id = ?'
-      )
+      # Nouvelle date de modification
+      DB.prepare('UPDATE takes SET take_datetime = ? WHERE id = ?').execute(Time.now, take_row['id'])
 
-      statement_insert = DB.prepare(
-        'INSERT INTO answers (answer_content, answer_datetime, field_id, nb_input) VALUES (?, ?, ?, ?)'
-      )
-
+      # Grâce à la contrainte UNIQUE (take_id, field_id), une réponse existante est
+      # mise à jour, et une réponse manquante est créée.
+      statement = DB.prepare(<<~SQL)
+        INSERT INTO answers (answer_content, field_id, take_id, nb_input) VALUES (?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE answer_content = VALUES(answer_content), nb_input = VALUES(nb_input)
+      SQL
       responses.each do |field_id, content|
-        answer = attempt[:answers][field_id]
-
-        if answer
-          statement_update.execute(
-            content,
-            submitted_at,
-            input_counts.fetch(field_id),
-            answer.id,
-            field_id
-          )
-        else
-          statement_insert.execute(
-            content,
-            submitted_at,
-            field_id,
-            input_counts.fetch(field_id)
-          )
-        end
+        statement.execute(content, field_id, take_row['id'], input_counts.fetch(field_id))
       end
 
       DB.query('COMMIT')
       responses.length
-
     rescue StandardError
       DB.query('ROLLBACK')
       raise
     end
   end
-
 
   def empty?
     @status == 'empty'
