@@ -51,12 +51,62 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  def test_pages_render_a_single_document_with_the_shared_header
+    form = create_form('Plan', 'Building', ['Question'])
+    exercise_path = "/exercises/#{form.id}"
+    pages = [
+      ['/', 200, 'dashboard', 'Take an exercise'],
+      ['/exercises', 200, 'heading results', 'Delete exercise?'],
+      ["#{exercise_path}/fields", 200, 'heading managing', 'Create Field'],
+      ["#{exercise_path}/results", 200, 'heading results', 'Question'],
+      ['/missing-page', 404, 'heading error', 'Erreur 404']
+    ]
+
+    pages.each do |path, status, header_class, text|
+      get path
+      assert_equal status, last_response.status, path
+      assert_page_layout header_class
+      assert_includes last_response.body, text
+    end
+  end
+
+
+  def test_result_pages_display_the_local_offset_for_each_date
+    previous_timezone = ENV['TZ']
+    ENV['TZ'] = 'Europe/Zurich'
+
+    form = create_form('Dates locales', 'Answering', ['Question'])
+    field = form.fields.first
+    results_path = "/exercises/#{form.id}/results"
+    insert_answer = DB.prepare('INSERT INTO answers (answer_content, answer_datetime, field_id) VALUES (?, ?, ?)')
+    timestamps = {
+      '2026-01-14 08:14:15' => 'UTC+1',
+      '2026-07-14 08:14:15' => 'UTC+2'
+    }
+
+    timestamps.each do |datetime, offset|
+      insert_answer.execute('Réponse', datetime, field.id)
+      attempt_path = "#{results_path}/#{DB.last_id}"
+      paths = [results_path, "#{results_path}/fields/#{field.id}", attempt_path, "#{attempt_path}/edit"]
+
+      paths.each do |path|
+        get path
+        assert last_response.ok?, path
+        assert_includes last_response.body, "#{datetime} #{offset}"
+      end
+    end
+  ensure
+    ENV['TZ'] = previous_timezone
+  end
+
+
   def test_invalid_title_keeps_the_title_and_shows_the_validation_message
     title = '<Titre>' + 'x' * 24
 
     post '/traitement', exercise: { title: title }
     assert_validation_message 'Le titre ne doit pas dépasser 30 caractères.'
     assert_input_value 'exercise[title]', title
+    assert_page_layout 'heading managing'
     assert_equal 0, count('forms')
   end
 
@@ -237,6 +287,18 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
   private
+
+  def assert_page_layout(header_class)
+    body = last_response.body
+    assert_equal 1, body.scan(/<!doctype html>/i).size
+    %w[html head body title header].each do |tag|
+      assert_equal 1, body.scan(/<#{tag}(?:\s|>)/i).size, "Expected a single #{tag} element"
+    end
+    assert_equal 1, body.scan(%r{href="/assets/style\.css"}).size
+    header = body[%r{<header\b[^>]*>.*?</header>}m]
+    assert_includes header, %(class="#{header_class}")
+    assert_match(%r{<img\b[^>]*\bsrc="/assets/logo\.png"}, header)
+  end
 
   def assert_delete_confirmation(path, popover_id, title)
     target = %(popovertarget="#{popover_id}")

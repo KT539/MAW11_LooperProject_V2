@@ -1,26 +1,19 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8" />
-  <title>Modifier une tentative — <%= h(@form.name) %></title>
-  <link rel="stylesheet" href="/assets/style.css" />
-</head>
-<body>
-<header class="heading answering">
-  <section class="container">
-    <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
-    <span class="exercise-label">Exercice :
-      <a href="/exercises/<%= h(@form_id) %>/results"><%= h(@form.name) %></a>
-    </span>
-  </section>
-</header>
+<%
+  @page = {
+    header: 'heading answering',
+    title: "Modifier une tentative — #{@form.name}",
+    prefix: 'Exercice : ',
+    label: @form.name,
+    href: "/exercises/#{@form_id}/results"
+  }
+%>
 
 <main class="container">
   <h1>Modifier les réponses de la tentative</h1>
   <%= erb :validation_message, layout: false %>
   <p>
     <% if @attempt[:date] %>
-      Tentative du <%= h(@attempt[:date].strftime('%Y-%m-%d %H:%M:%S UTC')) %>
+      Tentative du <%= h(format_local_datetime(@attempt[:date])) %>
     <% end %>
   </p>
 
@@ -71,5 +64,3 @@
     </div>
   </form>
 </main>
-</body>
-</html>

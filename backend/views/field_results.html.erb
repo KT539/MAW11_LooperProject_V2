@@ -1,17 +1,13 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8" />
-  <title>Réponses — <%= h(@field.label) %></title>
-  <link rel="stylesheet" href="/assets/style.css" />
-</head>
-<body>
-<header class="heading results field-results-header">
-  <section class="container">
-    <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
-    <span class="exercise-label">Exercise: <a class="attempt-results-link" href="/exercises/<%= h(@form_id) %>/results" title="Retour aux résultats"><%= h(@form.name) %></a></span>
-  </section>
-</header>
+<%
+  @page = {
+    header: 'heading results field-results-header',
+    title: "Réponses — #{@field.label}",
+    prefix: 'Exercise: ',
+    label: @form.name,
+    href: "/exercises/#{@form_id}/results",
+    results_link: true
+  }
+%>
 
 <main class="container field-results">
   <h1><%= h(@field.label) %></h1>
@@ -31,7 +27,7 @@
           <% answer = row[:answer] %>
           <tr>
             <th scope="row">
-              <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:attempt_id]) %>"><%= h(answer.answer_datetime.strftime('%Y-%m-%d %H:%M:%S UTC')) %></a>
+              <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:attempt_id]) %>"><%= h(format_local_datetime(answer.answer_datetime)) %></a>
             </th>
             <td><%= h(answer.detail_content) %></td>
           </tr>
@@ -40,5 +36,3 @@
     </table>
   <% end %>
 </main>
-</body>
-</html>
