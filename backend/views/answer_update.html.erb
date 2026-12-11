@@ -17,6 +17,7 @@
 
 <main class="container">
   <h1>Modifier les réponses de la tentative</h1>
+  <%= erb :validation_message, layout: false %>
   <p>
     <% if @attempt[:date] %>
       Tentative du <%= h(format_local_datetime(@attempt[:date])) %>
@@ -62,7 +63,8 @@
             <textarea name="answers[<%= h(field.id) %>]"
                       id="answer_<%= h(field.id) %>"
                       maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
-                      rows="2"><%= h(value) %></textarea>
+                      rows="2">
+<%= h(value) %></textarea>
           <% end %>
         <% end %>
       </div>

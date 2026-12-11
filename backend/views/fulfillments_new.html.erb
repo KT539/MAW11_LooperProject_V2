@@ -14,6 +14,7 @@
 </header>
 <main class="container">
   <h1>Your take</h1>
+  <%= erb :validation_message, layout: false %>
   <p>If you'd like to come back later to finish, simply submit it with blanks</p>
 
   <form action="/exercises/<%= h(@form_id) %>/fulfillments" method="post" class="fulfillment-form">
@@ -47,7 +48,8 @@
           <% if field.type == 'single_line' %>
             <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" value="<%= h(value) %>" />
           <% else %>
-            <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2"><%= h(value) %></textarea>
+            <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2">
+<%= h(value) %></textarea>
           <% end %>
         <% end %>
       </div>
