@@ -32,9 +32,12 @@
             <td><%= h(field.type) %></td>
             <td>
               <a class="icon-button" href="/exercises/<%= h(@form_id) %>/fields/<%= h(field.id) %>/edit" title="Update"><i class="fa fa-edit"></i></a>
-              <form action="/exercises/<%= h(@form_id) %>/fields/<%= h(field.id) %>/delete" method="post" style="display:inline">
-                <button type="submit" class="icon-button icon-delete" title="Delete"><i class="fa fa-trash-alt"></i></button>
-              </form>
+              <%= erb :delete_confirmation, layout: false, locals: {
+                action: "/exercises/#{@form_id}/fields/#{field.id}/delete",
+                dialog_id: "delete-field-#{field.id}",
+                kind: 'question',
+                name: field.label
+              } %>
             </td>
           </tr>
         <% end %>

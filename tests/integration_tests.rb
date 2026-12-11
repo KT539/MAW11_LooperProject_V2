@@ -184,6 +184,40 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  def test_delete_actions_start_with_a_closed_confirmation
+    building = create_form('Brouillon', 'Building', ['À supprimer'])
+    answering = create_form('Ouvert', 'Answering', ['Active'])
+    closed = create_form('Clos', 'Closed', ['Archivée'])
+    field = building.fields.first
+
+    get '/exercises'
+    assert last_response.ok?
+    assert_delete_confirmation "/exercises/#{building.id}/delete", "delete-exercise-#{building.id}", 'Delete exercise?'
+    assert_delete_confirmation "/exercises/#{closed.id}/delete", "delete-exercise-#{closed.id}", 'Delete exercise?'
+    refute_includes last_response.body, %(action="/exercises/#{answering.id}/delete")
+    assert_equal 3, count('forms')
+
+    fields_path = "/exercises/#{building.id}/fields"
+    field_delete_path = "#{fields_path}/#{field.id}/delete"
+    get fields_path
+    assert last_response.ok?
+    assert_delete_confirmation field_delete_path, "delete-field-#{field.id}", 'Delete question?'
+    assert Field.find(field.id, building.id)
+
+    post field_delete_path
+    assert last_response.redirect?
+    assert_nil Field.find(field.id, building.id)
+
+    post "/exercises/#{building.id}/delete"
+    assert last_response.redirect?
+    assert_nil Form.find(building.id)
+
+    post "/exercises/#{answering.id}/delete"
+    assert_equal 404, last_response.status
+    assert Form.find(answering.id)
+  end
+
+
   def test_deleting_exercise_deletes_fields_and_answers
     form = create_form('À supprimer', 'Answering', ['Question 1', 'Question 2'])
     field_ids = form.fields.map { |field| field.id.to_s }
@@ -203,6 +237,39 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
   private
+
+  def assert_delete_confirmation(path, popover_id, title)
+    target = %(popovertarget="#{popover_id}")
+    trigger = last_response.body.scan(/<button\b[^>]*>/).find do |button|
+      button.include?(target) && !button.include?('popovertargetaction="hide"')
+    end
+    refute_nil trigger, "Missing delete trigger for #{path}"
+    assert_includes trigger, 'type="button"'
+
+    popover = last_response.body.match(%r{(<div\b(?=[^>]*\bid="#{Regexp.escape(popover_id)}")[^>]*>)(.*?</form>)}m)
+    refute_nil popover, "Missing delete popover for #{path}"
+    dialog, panel = popover.captures
+    assert_includes dialog, 'class="delete-confirmation"'
+    assert_includes dialog, 'role="dialog"'
+    assert_match(/\spopover(?:[=\s>])/, dialog)
+    label_id = dialog[/\baria-labelledby="([^"]+)"/, 1]
+    refute_nil label_id
+    assert_match(%r{<h[1-6]\b[^>]*\bid="#{Regexp.escape(label_id)}"[^>]*>\s*#{Regexp.escape(title)}\s*</h[1-6]>}, panel)
+
+    form = panel[/<form\b[^>]*>/]
+    refute_nil form
+    assert_includes form, %(action="#{path}")
+    assert_includes form, 'method="post"'
+
+    actions = panel[%r{<div\b[^>]*\bclass="delete-confirmation-actions"[^>]*>(.*?)</div>}m, 1]
+    refute_nil actions
+    buttons = actions.scan(%r{<button\b([^>]*)>(.*?)</button>}m)
+    assert_equal %w[Cancel Delete], buttons.map { |_, label| label.strip }
+    assert_includes buttons[0].first, 'type="button"'
+    assert_includes buttons[0].first, target
+    assert_includes buttons[0].first, 'popovertargetaction="hide"'
+    assert_includes buttons[1].first, 'type="submit"'
+  end
 
   def assert_validation_message(message)
     assert_equal 422, last_response.status
