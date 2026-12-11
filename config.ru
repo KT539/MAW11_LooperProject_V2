@@ -17,6 +17,7 @@ require_relative 'backend/controller/fields_controller'
 require_relative 'backend/controller/pages_controller'
 
 use Rack::Static, urls: ['/assets'], root: File.expand_path('src', __dir__)
+use DatabaseConnection
 use FormsController
 use FieldsController
 run PagesController
