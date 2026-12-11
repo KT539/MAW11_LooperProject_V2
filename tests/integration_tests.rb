@@ -52,9 +52,15 @@ class ExerciseIntegrationTest < IntegrationTest
 
 
   def test_invalid_data_returns_422_and_saves_nothing
-    post '/traitement', exercise: { title: '' }
+    post '/traitement', { exercise: { title: '' } }, 'HTTP_REFERER' => 'http://example.org/exercises/new'
     assert_equal 422, last_response.status
     assert_equal 0, count('forms')
+    assert_includes last_response.body, 'Veuillez saisir un titre.'
+    assert_includes last_response.body, 'href="/exercises/new"'
+
+    post '/traitement', { exercise: { title: '' } }, 'HTTP_REFERER' => '//evil.example/page'
+    refute_includes last_response.body, 'evil.example'
+    refute_includes last_response.body, 'page précédente'
 
     form = create_form('Anglais', 'Answering', ['Traduction de « chat »', 'Traduction de « chien »'])
     first_field, second_field = form.fields
@@ -98,6 +104,11 @@ class ExerciseIntegrationTest < IntegrationTest
 
     get '/exercises/999/results'
     assert_equal 404, last_response.status
+    assert_includes last_response.body, 'Exercice introuvable.'
+
+    get '/adresse-inconnue'
+    assert_equal 404, last_response.status
+    assert_includes last_response.body, "La page demandée n&#39;existe pas."
 
     get '/exercises/abc/fields'
     assert_equal 404, last_response.status
@@ -105,8 +116,10 @@ class ExerciseIntegrationTest < IntegrationTest
     get "/exercises/#{answering_form.id}/results/fields/#{other_field.id}"
     assert_equal 404, last_response.status
 
-    get "/exercises/#{form.id}/fields/#{other_field.id}/edit"
+    get "/exercises/#{form.id}/fields/#{other_field.id}/edit", {}, 'HTTP_REFERER' => "http://example.org/exercises/#{form.id}/fields"
     assert_equal 404, last_response.status
+    assert_includes last_response.body, 'Champ introuvable.'
+    assert_includes last_response.body, %(href="/exercises/#{form.id}/fields")
 
     post "/exercises/#{form.id}/fields/#{other_field.id}/update", field: { label: 'Piratée', value_kind: 'single_line' }
     assert_equal 404, last_response.status

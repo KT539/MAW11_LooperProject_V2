@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <title>404 Page not found</title>
+  <title>404 Page introuvable</title>
   <link rel="stylesheet" href="/assets/style.css" />
 </head>
 <body>
@@ -14,11 +14,13 @@
 
 <main class="container">
   <h1>Erreur 404: Page introuvable.</h1>
-  <h2>Mince, il semblerait qu'il y ait une erreur de chemin.</h2>
-  <img class="img-error" src="/assets/image_error/image404.png" />
-  <h2>Ce n'est pas grave, vérifiez que l'adresse que vous cherchiez est correcte ou revenez simplement au point de départ.</h2>
+  <h2>Mince, il semblerait qu'il y ait une erreur de chemin :</h2>
+  <p class="error-message"><%= h(@error_message) %></p>
+  <h2>Vérifiez que l'adresse que vous cherchiez est correcte ou revenez simplement au point de départ.</h2>
+  <% if @back_path %>
+    <a href="<%= h(@back_path) %>"><h2>Revenir à la page précédente.</h2></a>
+  <% end %>
   <a href="/"><h2>Revenir à l'accueil.</h2></a>
-
 
 </main>
 </body>

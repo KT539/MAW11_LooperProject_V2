@@ -584,3 +584,10 @@ button.icon-delete:hover {
 .img-error {
   border-image: 90%;
 }
+
+.error-message {
+  padding: 1rem 1.5rem;
+  border-left: 0.4rem solid rgba(244, 88, 102, 1);
+  background-color: rgba(244, 88, 102, 0.1);
+  font-weight: bold;
+}
