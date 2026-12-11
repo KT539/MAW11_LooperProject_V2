@@ -14,9 +14,12 @@
 
 <main class="container">
   <h1>Erreur 500: Erreur serveur.</h1>
-  <h2>Oups, le serveur a manqué quelque chose.</h2>
-  <img class="img-error" src="/assets/image_error/image500.png" />
-  <h2>Veuillez reessayer. Si le problème persiste, nous demandons de revenir un peu plus tard.</h2>
+  <h2>Oups, le serveur a manqué quelque chose :</h2>
+  <p class="error-message"><%= h(@error_message) %></p>
+  <h2>Veuillez réessayer. Si le problème persiste, nous vous demandons de revenir un peu plus tard.</h2>
+  <% if @back_path %>
+    <a href="<%= h(@back_path) %>"><h2>Revenir à la page précédente.</h2></a>
+  <% end %>
   <a href="/"><h2>Revenir à l'accueil.</h2></a>
 
 </main>
