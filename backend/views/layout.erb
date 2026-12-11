@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<% page = @page || {} %>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title><%= h(page.fetch(:title, 'ExerciseLooper')) %></title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <header class="<%= h(page[:header]) %>">
+    <section class="container">
+      <% if page[:header] == 'dashboard' %>
+        <p><img src="/assets/logo.png" alt="Logo" /></p>
+        <h1>Exercise<br>Looper</h1>
+      <% else %>
+        <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
+        <% if page[:label] %>
+          <span class="exercise-label">
+            <%= h(page[:prefix]) %>
+            <% if page[:href] %>
+              <a href="<%= h(page[:href]) %>"<% if page[:results_link] %> class="attempt-results-link" title="Retour aux résultats"<% end %>><%= h(page[:label]) %></a>
+            <% elsif page[:emphasis] %>
+              <strong><%= h(page[:label]) %></strong>
+            <% else %>
+              <%= h(page[:label]) %>
+            <% end %>
+          </span>
+        <% end %>
+      <% end %>
+    </section>
+  </header>
+
+  <%= yield %>
+</body>
+</html>

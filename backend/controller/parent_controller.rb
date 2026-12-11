@@ -3,6 +3,8 @@ class ParentController < Sinatra::Base
   set :static, false
   set :show_exceptions, false
 
+  helpers ViewHelpers
+
   before do
     path = request.path_info
     next if path.start_with?('/assets/')
@@ -24,15 +26,6 @@ class ParentController < Sinatra::Base
     @validation_message = error.message
     status 422
     erb template
-  end
-
-  def h(value)
-    Rack::Utils.escape_html(value.to_s)
-  end
-
-  def format_local_datetime(datetime)
-    offset = datetime.strftime('%:::z').sub(/\A([+-])0/, '\1')
-    "#{datetime.strftime('%Y-%m-%d %H:%M:%S')} UTC#{offset}"
   end
 
   def find_form!
