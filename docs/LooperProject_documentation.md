@@ -1,15 +1,22 @@
 # ExerciseLooper — Documentation technique
 
-**Version documentée :** prérelease `0.0.2`  
-**Module :** MAW11 — Exercise Looper  
-**Dépôt GitHub :** https://github.com/KT539/MAW11_LooperProject_V2  
-**Statut :** Le projet étant encore en cours de développement, cette documentation n'est pas définitive et encore sujette à modification.
+Cette documentation décrit la branche `develop` au commit `b07d64b`, relevé le 11 décembre 2026. La balise `0.0.2` correspond à une prérelease antérieure.
 
----
+## Accès rapide
+
+- [Créer un exercice et gérer ses questions](#22-créer-un-exercice)
+- [Publier et recueillir des réponses](#24-publier-un-exercice)
+- [Consulter la grille et le détail des résultats](#26-consulter-la-grille-une-tentative-ou-une-question)
+- [Modifier une réponse déjà envoyée](#27-modifier-une-réponse-déjà-envoyée)
+- [Clôturer ou supprimer un exercice](#28-clôturer-ou-supprimer-un-exercice)
+- [Modèle de données](#6-modèle-de-données) et [routes HTTP](#8-référence-des-routes-http)
+- [Tests et scénarios de vérification](#9-vérification-du-projet)
 
 ## 1. Présentation du projet
 
 ### 1.1. Membres de la Scrum Team
+
+#### Premier trimestre
 
 | Nom | Rôle |
 |---|---|
@@ -19,320 +26,295 @@
 | Ryan Bersier | Développeur |
 | Gaetan Gendroz | Développeur |
 
-### 1.2. Contexte et objectifs
+#### Deuxième trimestre
 
-Le projet Looper est une application web de création, de remplissage et de gestion d'exercices sous forme de formulaires, développé dans le cadre du cours MAW11. L'objectif du projet est de reproduire à l'identique le site modèle <https://exercice-looper.mycpnv.ch>, en recréant entièrement le backend de l'application en Ruby.  
-À noter que le cahier des charges prévoyait initialement de développer le projet avec PHP.
+| Nom | Rôle |
+|---|---|
+| Pascal Junod | Product Owner |
+| Pascal Junod | Scrum Master |
+| Kilian Testard | Développeur |
+| Ryan Bersier | Développeur |
+| Gaetan Gendroz | Développeur |
 
-### 1.3. Périmètre fonctionnel de la version 0.0.2
+### 1.2. Contexte et objectif
 
-L'application permet de créer des exercices, d'y ajouter des questions, de modifier ou supprimer ces questions, d'ouvrir un exercice aux réponses, de recueillir des soumissions, d'afficher leurs résultats, de clôturer et de supprimer des exercices.
+ExerciseLooper est une application web de création, de remplissage et de gestion d’exercices sous forme de formulaires. Le projet a été développé dans le cadre du module MAW1.1. Le cahier des charges prévoyait initialement PHP. L’équipe a recréé le backend en Ruby en prenant pour référence le fonctionnement et l’interface du site modèle. [Site de référence](https://exercice-looper.mycpnv.ch)
 
-Chaque exercice possède l'un des trois statuts suivants :
+Cette documentation s’adresse à une personne qui reprend le projet. Elle décrit les règles de gestion, la circulation des données entre le navigateur et MySQL, la structure du code et les vérifications disponibles. [Dépôt GitHub](https://github.com/KT539/MAW11_LooperProject_V2), [suivi du projet T1](project_management/LooperProject_management.xlsx), [suivi du projet T2](https://exercise-looper-rkg.atlassian.net/jira/software/projects/RGK/boards/1?filter=&groupBy=none)
 
-| Statut | Signification | Actions principales dans l'interface |
+## 2. Guide des fonctionnalités
+
+### 2.1. Accueil et gestion des exercices
+
+| Bouton de l’accueil | Page ouverte |
+|---|---|
+| **Create an exercise** | Formulaire de création d’un exercice. |
+| **Take an exercise** | Liste des exercices ouverts aux réponses. Chaque exercice dispose d’un bouton **Take it**. |
+| **Manage an exercise** | Tableau de gestion qui affiche les exercices par titre, dans les colonnes **Building**, **Answering** et **Closed**. |
+
+Le logo permet de revenir à l’accueil depuis les pages internes. Dans le tableau de gestion, les icônes figurent à droite du titre de chaque exercice.
+
+| Statut | Actions disponibles dans l’interface |
+|---|---|
+| `Building` | Ouvrir la gestion des questions avec l’icône crayon **Update**, publier avec l’icône bulle **Be ready for answers** ou supprimer avec la corbeille **Delete**. La bulle apparaît dès que l’exercice contient une question. |
+| `Answering` | Ouvrir **Show results** avec l’icône graphique, ou clôturer avec l’icône **Closed**. Depuis les résultats, une tentative peut être modifiée. |
+| `Closed` | Ouvrir **Show results** ou supprimer l’exercice avec **Delete**. La consultation reste disponible après la clôture. |
+
+### 2.2. Créer un exercice
+
+1. Depuis l’accueil, cliquer sur **Create an exercise**.
+2. Renseigner **Title**, puis cliquer sur **Create Exercise**. Le titre est obligatoire et limité à 30 caractères.
+3. L’application crée un exercice vide en `Building` et ouvre directement sa page **Fields**. Pour y revenir, sélectionner l’icône **Update** de cet exercice dans **Manage an exercise**.
+
+### 2.3. Afficher, ajouter, modifier et supprimer les questions
+
+La page **Fields** affiche à gauche les questions de l’exercice et leur type dans l’ordre de création. À droite, le formulaire **New Field** permet d’en ajouter une.
+
+- Pour ajouter une question, saisir son **Label**, sélectionner **Value kind** puis cliquer sur **Create Field**. Le libellé est obligatoire et limité à 50 caractères. Le type par défaut est **Single line text**. Après l’enregistrement, la page **Fields** s’affiche avec la nouvelle question.
+- Pour modifier une question, cliquer sur son icône **Update**. La page **Editing Field** reprend son libellé, son type et son nombre de cases. **Update Field** enregistre les modifications et renvoie à la liste. Le lien **Retour** ouvre la liste sans enregistrer la saisie en cours.
+- Pour supprimer une question, cliquer sur **Delete** à côté de son libellé. La suppression est immédiate et l’application revient à la page **Fields**.
+
+| Option **Value kind** | Type enregistré | Saisie lors de la réponse |
 |---|---|---|
-| `Building` | Exercice en cours de construction | Ajouter, modifier et supprimer des champs ; ouvrir l'exercice aux réponses |
-| `Answering` | Exercice ouvert aux réponses | Remplir l'exercice, consulter les résultats, clôturer l'exercice |
-| `Closed` | Exercice clôturé | Consulter les résultats, supprimer l'exercice |
+| **Single line text** | `single_line` | Un champ texte sur une ligne. |
+| **List of single lines** | `single_line_list` | De 1 à 10 champs texte, avec des repères `a)`, `b)` et ainsi de suite jusqu’à `j)`. Le réglage **Number of inputs (List of single lines)** vaut 1 par défaut. |
+| **Multi-line text** | `multi_line` | Une zone de texte affichée sur deux lignes au départ, redimensionnable en largeur et en hauteur. |
 
-Les champs acceptés sont `single_line` (texte sur une ligne), `single_line_list` (liste de lignes) et `multi_line` (texte multiligne). Dans l'implémentation actuelle du projet, seul `single_line` produit un `<input>` : les deux autres types sont affichés avec un `<textarea>`.
+L’ajout, la modification et la suppression des questions sont réservés au statut `Building`. Dans les navigateurs qui prennent en charge le sélecteur CSS `:has()`, le réglage du nombre de cases apparaît uniquement pour **List of single lines**. Le modèle force le nombre de cases à 1 pour les deux autres types.
 
-### 1.4. Objet de ce document
+### 2.4. Publier un exercice
 
-Ce document décrit **le fonctionnement du code existant**. Il doit permettre à un successeur de mettre en place le projet, de trouver le bon fichier à modifier, de comprendre le cheminement d'une requête HTTP jusqu'à MySQL, et de connaître les principales limites techniques avant toute évolution.
+La publication fait passer l’exercice de `Building` à `Answering`. Elle requiert au moins une question. Deux parcours sont disponibles.
 
+- Depuis **Fields**, ouvrir **Complete and be ready for answers**, lire le message, puis cliquer sur **Confirm**. En l’absence de question, la confirmation renvoie une erreur 422.
+- Depuis **Manage an exercise**, cliquer sur l’icône bulle de la colonne **Building**. Cette action publie l’exercice immédiatement.
 
-## 2. Stack technique et environnement
+L’application revient à la liste de gestion. L’exercice figure alors dans la colonne **Answering** et dans la liste **Take an exercise**.
 
-| Élément | Technologie | Utilisation |
-|---|---|---|
-| Langage serveur | Ruby 3.3 ou supérieur | Langage du backend de l'application |
-| Microframework web | Sinatra 4 | Contrôleurs, routes HTTP, rendu ERB |
-| Interface utilisateur | HTML, CSS et ERB | Génération des pages |
-| Serveur et interface HTTP | Rack, `rackup`, Puma | Démarrage et traitement des requêtes |
-| Persistance | MySQL avec `mysql2` | Stockage des exercices, champs et réponses |
-| Configuration | `dotenv` | Chargement des paramètres depuis `.env` |
-| Gestion des dépendances | Bundler | Installation des gems |
-| Rechargement en développement | `rerun` | Relancement automatique de l'application |
-| IDE utilisé | RubyMine | Développement |
-| Outil de versioning | Git et GitFlow | Versioning du projet, gestion des branches de développement |
-| Systèmes utilisés | Windows 11, Ubuntu, Fedora | Environnements de développement de l'équipe |
+### 2.5. Répondre à un exercice et envoyer une tentative
 
-L'application ne dispose pas d'une API JSON séparée : les contrôleurs renvoient principalement des pages ERB ou des redirections HTTP. Le serveur réalise directement les opérations MySQL au moyen de requêtes SQL écrites dans les modèles, sans ORM.
+1. Ouvrir **Take an exercise** depuis l’accueil. La liste contient les exercices en `Answering`.
+2. Cliquer sur **Take it**. La page **Your take** présente toutes les questions de l’exercice dans l’ordre de création.
+3. Saisir les réponses voulues, puis cliquer sur **Save**. Toutes les réponses sont facultatives, y compris pour une tentative entièrement vide.
+4. L’application enregistre une tentative datée et revient à l’accueil. Les résultats de l’exercice permettent ensuite de retrouver cette tentative.
 
-## 3. Installation de l'environnement de développement
-
-### 3.1. Prérequis
-
-Installer Ruby (version 3.3 minimum), Bundler, et un serveur MySQL. RubyMine est l'IDE utilisé pendant le projet, mais n'est pas indispensable au fonctionnement.
-
-### 3.2. Récupération et dépendances
-
-Cloner le dépôt Git de l'équipe, puis se placer à sa racine. Installer les gems déclarées dans le `Gemfile` :
-
-```bash
-bundle config set --local path vendor/bundle
-bundle install
-```
-
-### 3.3. Initialisation MySQL
-
-Importer `docs/db/db_create.sql` dans MySQL. Par exemple, à partir du dossier racine :
-
-```bash
-mysql -u root -p < docs/db/db_create.sql
-```
-
-**Attention :** le script exécute `DROP DATABASE IF EXISTS MAW11_Looper_RGK` puis recrée cette base. Il détruit donc toutes les données qui s'y trouvent. Ne jamais l'exécuter sur une base à préserver.
-
-Créer ensuite un fichier `.env` à la racine :
-
-```dotenv
-DB_HOST=localhost
-DB_USERNAME=root
-DB_PASSWORD=your_password
-DB_DATABASE=MAW11_Looper_RGK
-```
-
-Adapter ces valeurs à l'instance MySQL locale. 
-
-### 3.4. Démarrage
-
-Depuis le dossier racine :
-
-```bash
-bundle exec rackup
-```
-
-Ou, avec redémarrage automatique pendant le développement :
-
-```bash
-bundle exec rerun -- rackup
-```
-
-L'adresse habituelle est <http://localhost:9292>. Les commandes simplifiées `rackup ` et `rerun rackup` sont également possibles si les exécutables des gems sont accessibles dans le `PATH`.
-
-### 3.5. Vérification manuelle minimale
-
-Après lancement, accéder à `/`, créer un exercice, ajouter un champ, passer l'exercice en `Answering`, répondre puis ouvrir les résultats. Cette vérification confirme le fonctionnement du flux navigateur → contrôleur → modèle → base de données → vue. Aucun système de tests automatisés n'est pour l'instant implémenté.
-
-
-## 4. Conception et évolutions architecturales
-
-Le projet a subi deux refactors complets :  
-
-- Le code a dans un premier temps été écrit sous la forme d'un bloc monolithique, rassemblé dans un fichier main.rb. Le commit `b5af272` de la branche `develop` a refactor le projet en lui donnant son architecture actuelle.
-- Le projet a débuté en "ooless". Le commit `d55c001` de la branche `develop` a refactor le code en orienté objet.
-
-## 5. Architecture et organisation du dépôt
-
-### 5.1. Vue générale
-
-La prérelease 0.0.2 suit l'architecture suivante :
+Pour une liste, chaque repère reste à sa place, même si sa case est vide. Les deux exemples représentent respectivement une liste de trois cases partiellement remplie et une liste de trois cases entièrement vide.
 
 ```text
-ExerciseLooper/
-├── backend/
-│   ├── config/
-│   │   ├── constants.rb          # Constantes et types de champs
-│   │   ├── database.rb           # Client MySQL partagé
-│   │   └── settings.rb           # Réglages Sinatra (fichier actuellement non utilisé)
-│   ├── controller/
-│   │   ├── parent_controller.rb  # Comportements communs et erreurs
-│   │   ├── pages_controller.rb   # Page d'accueil
-│   │   ├── forms_controller.rb   # Cycle de vie des exercices/réponses/résultats
-│   │   └── fields_controller.rb  # Gestion des champs
-│   ├── helpers/
-│   │   └── view_helpers.rb       # Helper d'échappement (fichier actuellement non utilisé)
-│   ├── models/
-│   │   ├── form.rb
-│   │   ├── field.rb
-│   │   ├── answer.rb
-│   │   └── validation_error.rb
-│   └── views/                   # Templates HTML/ERB
-├── docs/
-│   ├── data_models/             # Emplacement des modèles de données
-│   ├── db/db_create.sql         # Script de création de la base
-│   └── project_management/      # Documents de gestion de projet
-├── src/assets/                  # CSS, logo, images et polices
-├── tests/                       # Tests de validation de données
-├── config.ru                    # Point d'entrée Rack
-├── Gemfile                      # Dépendances
-└── README.md                    # Présentation et commandes rapides
+a) Berne / b)  / c) Lausanne
+a)  / b)  / c)
 ```
 
-Les fichiers `settings.rb` et `view_helpers.rb` existent dans l'export, mais **ne sont pas explicitement chargés dans `config.ru`**. Ce sont des fichiers dépréciés hérités de versions précédentes du projet, qui seront à terme supprimés.
+Chaque zone de saisie a une limite HTML de 2 000 caractères. Pour une liste, le serveur applique la limite de **2 000 caractères à l’ensemble de la réponse enregistrée**, repères et séparateurs compris. Chaque clic sur **Save** suivi d’un enregistrement réussi crée une nouvelle tentative. Pour compléter la même tentative, ouvrir son détail et utiliser le bouton de modification décrit en section 2.7.
 
-### 5.2. Point d'entrée et démarrage
+### 2.6. Consulter la grille, une tentative ou une question
 
-`config.ru` charge Bundler, dotenv, Sinatra, le connecteur MySQL, puis les constantes, la connexion, les modèles et les contrôleurs. Il installe les ressources statiques avec Rack et assemble les contrôleurs :
+Dans **Manage an exercise**, cliquer sur **Show results** pour l’exercice voulu. La grille peut défiler horizontalement. La colonne **Take** contient les dates des tentatives, de la plus ancienne à la plus récente. Les autres colonnes correspondent aux questions.
 
-```ruby
-use Rack::Static, urls: ['/assets'], root: File.expand_path('src', __dir__)
-use FormsController
-use FieldsController
-run PagesController
-```
+| Indicateur | Signification |
+|---|---|
+| Croix | Aucune réponse saisie pour cette question. Une liste entièrement vide entre dans ce cas. |
+| Coche | Réponse contenant du texte, jusqu’à 100 caractères enregistrés. |
+| Double coche | Réponse de plus de 100 caractères enregistrés. |
 
-L'ordre de cette configuration est important : il détermine la chaîne de middleware/traitement Rack. Les routes de création et de gestion des exercices sont dans `FormsController`, les routes de modification des champs dans `FieldsController`, et la page d'accueil dans `PagesController`.
+Ces indicateurs décrivent la présence et la longueur du texte. Les tentatives se consultent en cliquant sur la **date** dans la colonne **Take**. Les réponses à une question se consultent en cliquant sur le **libellé** de la colonne.
 
-`backend/config/database.rb` instancie un client global `DB = Mysql2::Client.new(...)`. Les modèles utilisent cette constante directement ; il n'existe pas de dépôt (`repository`) séparé ni de gestionnaire de connexions explicite dans le code fourni.
+- **Détail d’une tentative.** La page présente la date, puis les libellés et les réponses de cette tentative. Une question ordinaire sans texte affiche **Aucune réponse**.
+- **Détail d’une question.** La page **Take / Content** affiche le texte de cette question pour chaque tentative qui possède une ligne de réponse. Une réponse ordinaire vide laisse la cellule **Content** vide. La date permet de passer au détail de la tentative.
+- **Liste vide enregistrée.** La grille affiche une croix et les deux pages de détail affichent le gabarit avec tous les repères enregistrés. Le nom de l’exercice en haut des pages de détail ramène à la grille.
 
-## 6. Modèles de données
+Sans question, la grille indique **Cet exercice ne contient aucune question.** Avec des questions et sans soumission, elle indique **Aucune réponse enregistrée pour cet exercice.** La page d’une question sans ligne de réponse affiche **Aucune réponse enregistrée pour cette question.**
 
-### 6.1. Schéma de données (généré avec Mermaid)
+### 2.7. Modifier une réponse déjà envoyée
 
-![Schéma de données](data_models/Mermaid_MLD.png)
+1. Ouvrir **Manage an exercise → Show results** pour un exercice en `Answering`.
+2. Cliquer sur la **date de la tentative** à reprendre, puis sur **Modifier les réponses**.
+3. Le formulaire affiche toutes les questions et les valeurs déjà enregistrées. Pour une liste, chaque valeur apparaît dans la case de son repère. Il est possible de changer ou d’effacer une valeur, ou de compléter une case laissée vide.
+4. Cliquer sur **Enregistrer les modifications** pour revenir au détail de la tentative mise à jour. Le lien **Annuler** revient directement au détail et abandonne les modifications en cours.
 
-### 6.2. Script SQL de référence
+La modification enregistre les réponses de la tentative existante. Elle remplace la date affichée par la date d’enregistrement des changements, ce qui peut déplacer la tentative dans la grille. Le bouton **Modifier les réponses** est proposé seulement en `Answering`. Les mêmes restrictions s’appliquent via l’URL du formulaire.
 
-Le script SQL de création de la base se trouve dans `docs/db/db_create.sql`. 
+### 2.8. Clôturer ou supprimer un exercice
+
+- **Clôturer.** Dans la colonne **Answering**, cliquer sur **Closed**. L’exercice passe immédiatement dans **Closed** et disparaît de **Take an exercise**. Les réponses déjà enregistrées restent consultables avec **Show results**.
+- **Supprimer.** Dans la colonne **Building** ou **Closed**, cliquer sur la corbeille **Delete**. L’action supprime l’exercice, ses questions et leurs réponses, puis revient à la liste de gestion. En `Answering`, l’exercice doit d’abord être clôturé.
+
+Le cycle disponible dans l’interface est `Building → Answering → Closed`. Les formulaires d’envoi et de modification renvoient une erreur 404 pour un exercice clôturé.
+
+## 3. Environnement d’exécution
+
+| Élément | Rôle |
+|---|---|
+| Ruby 3.3 ou supérieur, Bundler | Exécution du backend et gestion des dépendances |
+| Sinatra 4.2, Rack, `rackup` et Puma | Routage, rendu et service HTTP |
+| HTML, ERB et CSS | Pages rendues côté serveur et ressources statiques |
+| MySQL et `mysql2` | Persistance et requêtes SQL préparées dans les modèles |
+| `dotenv` | Chargement de la configuration locale |
+| `rerun` | Redémarrage en développement lorsque les fichiers changent |
+
+`Gemfile` déclare les dépendances et `Gemfile.lock` fixe les versions utilisées. En développement, `.rerun` préfixe la commande surveillée par `bundle exec`. Les commandes d’installation et de lancement sont regroupées dans le [README](../README.md).
+
+### 3.1. Configuration MySQL
+
+`backend/config/database.rb` ouvre une connexion MySQL via le client partagé `DB`. Les variables `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD` et `DB_DATABASE` identifient le serveur et la base. Elles peuvent être définies dans le fichier local `.env`. Le démarrage échoue avec une `KeyError` si une variable requise est absente.
+
+### 3.2. Scripts SQL
+
+| Script | Effet |
+|---|---|
+| [`db_create.sql`](db/db_create.sql) | Supprime et recrée `MAW11_Looper_RGK` en `utf8mb4`, puis crée les tables. À utiliser pour initialiser une base dont les données peuvent être effacées. |
+| [`demo_MAW11_Looper_RGK.sql`](db/demo_MAW11_Looper_RGK.sql) | Ajoute quatre exercices, douze questions et trente-neuf réponses fictives réparties sur treize tentatives. À exécuter après le schéma. Chaque réexécution ajoute un jeu de données. Les questions de démonstration sont simples ou multilignes. |
+
+Pour une démonstration, **Révision Ruby et MVC** permet de consulter plusieurs tentatives et de modifier les réponses. **Révision SQL** illustre les résultats d’un exercice clôturé. **Bilan de la séance** permet un nouvel envoi. **Prochain exercice HTML** est disponible pour tester la gestion de questions en construction.
+
+Le script de création est destiné à une initialisation. Les changements de structure d’une base existante relèvent d’une migration à préparer séparément, puisque le dépôt fournit un schéma de recréation et le démarrage ouvre simplement la connexion.
+
+## 4. Évolutions de l’architecture
+
+Le backend a d’abord été regroupé dans `main.rb`. Le commit `b5af272` a réparti le code entre plusieurs fichiers. Le commit `d55c001` a ensuite fait évoluer l’implémentation procédurale vers les classes Ruby utilisées aujourd’hui.
+
+## 5. Organisation du dépôt
+
+| Emplacement | Contenu |
+|---|---|
+| [`config.ru`](../config.ru) | Point d’entrée Rack. Charge la configuration, les modèles et les contrôleurs. |
+| [`backend/config/`](../backend/config/) | Dossier des vues et types de questions dans `constants.rb`, connexion MySQL dans `database.rb`. |
+| [`backend/controller/`](../backend/controller/) | Contrôleurs Sinatra et traitements des requêtes HTTP. |
+| [`backend/models/`](../backend/models/) | Modèles `Form`, `Field`, `Answer` et exception `ValidationError`. |
+| [`backend/views/`](../backend/views/) | Vues ERB des exercices, formulaires, résultats et erreurs. |
+| [`src/assets/`](../src/assets/) | Feuille de style, images et polices servies sous `/assets/`. |
+| [`tests/`](../tests/) | Tests unitaires des modèles et scénarios d’intégration HTTP avec MySQL. |
+| [`docs/`](./) | Documentation technique, schéma SQL, données de démonstration, modélisation et gestion du projet. |
+
+`config.ru` monte `Rack::Static` pour les ressources, puis `FormsController` et `FieldsController`. `PagesController` est l’application Rack finale. Les réglages Sinatra et la méthode active d’échappement HTML se trouvent dans `ParentController`. Les fichiers historiques `backend/config/settings.rb` et `backend/helpers/view_helpers.rb` restent présents dans le dépôt et sont hors du chargement actuel de `config.ru`.
+
+## 6. Modèle de données
+
+### 6.1. Tables et relations
+
+| Table | Colonnes et rôle |
+|---|---|
+| `forms` | `id` est la clé primaire. `name` est un `VARCHAR(30)` obligatoire. `status` prend l’une des valeurs `Building`, `Answering` ou `Closed` lors d’un enregistrement par l’application. |
+| `fields` | `id` est la clé primaire. `label` (`VARCHAR(50)`), `type` (`VARCHAR(30)`), `nb_input` (`INT`, 1 par défaut) et `form_id` sont obligatoires. `form_id` référence `forms.id`. |
+| `answers` | `id` est la clé primaire. `answer_content` est un `VARCHAR(2000)` nullable. `nb_input` (`INT`, 1 par défaut), `answer_datetime` (`DATETIME`) et `field_id` sont obligatoires. `field_id` référence `fields.id`. `status` est calculé par MySQL. |
+
+Un exercice contient zéro à plusieurs questions. Chaque question appartient à un exercice et peut recevoir zéro à plusieurs réponses. Chaque réponse appartient à une question. Les deux clés étrangères utilisent `ON DELETE CASCADE` et `ON UPDATE CASCADE`. Supprimer un exercice supprime donc ses questions et leurs réponses.
+
+Le script SQL fait référence pour les colonnes et les contraintes. Le diagramme historique illustre les relations, mais présente encore l’ancienne longueur de réponse et omet les colonnes `nb_input`. [Schéma SQL actuel](db/db_create.sql), [diagramme historique](data_models/Mermaid_MLD.png)
+
+### 6.2. Statut SQL et affichage
+
+MySQL produit `empty` pour un contenu nul ou vide, `answered_long` au-delà de 100 caractères et `answered` dans les autres cas. À la lecture, `Answer.all_for_form` compare une réponse de type liste à son gabarit vide sans tenir compte des espaces. Le statut Ruby utilisé dans la grille devient `empty` si seuls les repères sont présents. Le détail conserve le texte enregistré.
+
+### 6.3. Reconstitution des tentatives
+
+Une tentative est un regroupement de réponses calculé à la lecture. `Answer.result_rows_for_form` regroupe d’abord les lignes par date, puis associe les réponses de même rang pour chaque question lorsque plusieurs soumissions partagent une date. Le plus petit identifiant de réponse du groupe sert de `attempt_id` dans l’URL.
+
+Le schéma possède trois tables. Une tentative a donc une identité reconstruite à partir des réponses et une date stockée à la seconde, ce qui peut rendre ambiguës des soumissions ou modifications simultanées. Les réponses sont datées avec `Time.now`. MySQL conserve les valeurs locales au format `DATETIME`. Les vues affichent cette heure locale avec son décalage réel, par exemple `UTC+1` en hiver et `UTC+2` en été à Zurich.
+
+### 6.4. Écriture, modification et relecture des réponses
+
+1. Les formulaires envoient les valeurs avec `answers[ID_DU_CHAMP]`, ou `answers[ID_DU_CHAMP][]` pour une liste. Le serveur vérifie que les identifiants appartiennent à l’exercice et valide le contenu avant l’écriture. Une valeur absente devient une chaîne vide ou le gabarit vide de la liste.
+2. `Answer.create_for_form` insère une ligne par question, même vide, avec la date commune de soumission et la valeur de `fields.nb_input` copiée dans `answers.nb_input`. Les repères et le séparateur ` / ` font partie de la chaîne stockée. Le gabarit se termine par un espace après le dernier repère.
+3. `Answer.update_attempt` commence par relire et verrouiller la ligne de l’exercice avec `FOR UPDATE`. Il revalide son statut, retrouve la tentative, puis met à jour ses lignes de réponse ou insère celles qui manquent. Les lignes modifiées portent la nouvelle date commune. La création et la modification se font chacune dans une transaction. En cas d’erreur d’écriture, la transaction est annulée.
+4. Le formulaire de modification utilise `Answer#list_values` pour reconstituer les cases. Le texte historique sans repères est lu dans la première case. Le format présente une ambiguïté si une valeur contient textuellement le séparateur suivi du repère de la case suivante, par exemple ` / b) ` à l’intérieur de la valeur de `a)`.
+
+Le contrôle du nombre de cases est réalisé par `Field.validated_input_count`. Le schéma stocke les deux colonnes `nb_input` avec la valeur par défaut 1. [Modèle Field](../backend/models/field.rb), [modèle Answer](../backend/models/answer.rb)
 
 ## 7. Architecture MVC
 
-### 7.1. Principe de séparation des responsabilités
+### 7.1. Répartition des responsabilités
 
-Le projet suit une architecture **Model–View–Controller (MVC)**, adaptée à Sinatra :
+| Composant | Responsabilité |
+|---|---|
+| `ParentController` | Paramètres Sinatra communs, normalisation des URL, recherche d’objets, contrôle de statut, échappement HTML et pages d’erreur. |
+| `PagesController` | Affichage de l’accueil. |
+| `FormsController` | Cycle de vie des exercices, soumission et modification des tentatives, consultation des résultats. |
+| `FieldsController` | Affichage et gestion des questions d’un exercice en construction. |
+| `Form`, `Field`, `Answer` | Validation, requêtes SQL et représentation Ruby des données. `Form` gère le cycle de vie, `Field` la définition des questions et `Answer` le stockage et le regroupement des réponses. |
+| Vues ERB | Mise en page HTML et décisions d’affichage à partir des objets transmis par les contrôleurs. |
 
-- **Modèle (Model) :** représente les entités métier, valide certaines données et dialogue avec MySQL.
-- **Vue (View) :** construit le HTML à partir des données préparées par le contrôleur ; les vues utilisent le moteur ERB.
-- **Contrôleur (Controller) :** reçoit une requête HTTP, récupère ses paramètres, invoque les modèles et renvoie une page, une redirection ou une erreur.
+Les trois contrôleurs de routes héritent de `ParentController`, qui hérite de `Sinatra::Base`. Les modèles utilisent directement `DB` et des requêtes préparées. L’application renvoie des documents HTML, des redirections ou des pages d’erreur. Les vues reçoivent des variables d’instance comme `@form`, `@fields` et `@result_rows`. Le helper `h` échappe les valeurs insérées dans le HTML.
 
-Il s'agit d'une séparation pragmatique : les modèles contiennent à la fois de la logique métier et les requêtes SQL ; les contrôleurs contiennent aussi des vérifications liées aux statuts. Le code ne comporte pas de couche métier indépendante.
+### 7.2. Parcours d’une requête de réponse
 
-### 7.2. Contrôleurs
+1. Le navigateur envoie un formulaire HTML à la route POST d’enregistrement.
+2. `FormsController` récupère l’identifiant de l’exercice et `params['answers']`, puis vérifie le statut de l’exercice.
+3. `Answer` récupère les questions, valide et formate les réponses, puis exécute les requêtes préparées dans une transaction MySQL.
+4. En cas de succès, le contrôleur redirige vers une page GET. Pour les résultats, il prépare les données que les vues ERB transforment en HTML.
 
-| Classe | Fichier | Responsabilités principales |
-|---|---|---|
-| `ParentController` | `parent_controller.rb` | Configuration commune de Sinatra, échappement HTML avec `h`, recherche d'exercices/champs, gestion des `ValidationError` |
-| `PagesController` | `pages_controller.rb` | Accueil `/` |
-| `FormsController` | `forms_controller.rb` | Liste, création, suppression, changement de statut, soumission de réponses et résultats |
-| `FieldsController` | `fields_controller.rb` | Affichage, ajout, édition et suppression des champs |
+### 7.3. Erreurs et accès
 
-`ParentController` hérite de `Sinatra::Base`, les trois autres contrôleurs héritent de `ParentController`. Les méthodes `find_form!` et `find_field!` vérifient les identifiants numériques et lèvent une réponse HTTP 404 si l'élément recherché est introuvable ; `find_field!` vérifie aussi l'appartenance du champ à l'exercice.
+Un identifiant non numérique, un exercice ou un champ introuvable, ou une route réservée à un autre statut renvoie une erreur HTTP 404. Une `ValidationError`, par exemple un titre vide ou une réponse trop longue, renvoie une page HTML 422. La page 422 affiche un message général et propose un retour à l’accueil. Les erreurs serveur sont présentées par la vue 500.
 
-Le gestionnaire `error ValidationError` produit un statut **HTTP 422** avec un message en texte brut. Les routes utilisent principalement des redirections après les requêtes POST, suivant le modèle *Post/Redirect/Get*.
+Le module fonctionne sans gestion de comptes ni de sessions. Le statut de l’exercice et l’appartenance du champ ou de la tentative à l’exercice déterminent si l’opération est autorisée. Tant que l’exercice est ouvert, le lien de la tentative permet d’accéder à son édition. Le parcours suppose donc que les personnes ayant accès à l’interface de gestion sont autorisées à consulter et modifier les réponses. Une tentative n’est associée à aucun compte utilisateur.
 
-### 7.3. Modèles
+### 7.4. Repères pour la maintenance
 
-**`Form` — `backend/models/form.rb`**
+| Sujet | Point d’entrée |
+|---|---|
+| Liste et gestion des exercices | `FormsController`, `Form`, `exercises.html.erb` |
+| Questions et types de saisie | `FieldsController`, `Field`, `FIELD_TYPES`, `fields.html.erb`, `edit.html.erb` |
+| Envoi et édition des réponses | `FormsController`, `Answer.create_for_form`, `Answer.update_attempt`, `fulfillments_new.html.erb`, `answer_update.html.erb` |
+| Grille et pages de détail | `Answer.result_rows_for_form`, `results.html.erb`, `attempt_results.html.erb`, `field_results.html.erb` |
+| Redirections et pages d’erreur | `ParentController`, vues `error404.html.erb`, `error422.html.erb` et `error500.html.erb` |
 
-Représente un exercice. Principales méthodes : `Form.all`, `Form.find(id)`, `Form.create(name)`, `fields`, `result_rows`, `building?`, `answering?`, `update_status(status)` et `delete`. Le modèle vérifie notamment que le titre n'est pas vide, ne dépasse pas 30 caractères et que le statut appartient à l'ensemble prévu.
-
-**`Field` — `backend/models/field.rb`**
-
-Représente une question attachée à un exercice. Méthodes principales : `Field.all_for_form(form_id)`, `Field.find(field_id, form_id)`, `Field.create(...)`, `Field.validate!(...)`, `update(...)`, `delete`. Le label est obligatoire, limité à 50 caractères et le type doit faire partie de `FIELD_TYPES`.
-
-**`Answer` — `backend/models/answer.rb`**
-
-Représente une réponse à un champ. Méthodes principales : `Answer.all_for_form(form_id)`, `Answer.create_for_form(form_id, values)`, `Answer.result_rows_for_form(form_id)`, `empty?`, `long?`. La création traite l'ensemble des champs d'un exercice, refuse les identifiants de questions étrangers à celui-ci et limite chaque réponse à 2 000 caractères. `ValidationError` est une exception métier dédiée aux erreurs de validation.
-
-### 7.4. Vues et communication avec les contrôleurs
-
-Les vues sont dans `backend/views/` : `index.html.erb`, `new.html.erb`, `exercises.html.erb`, `fields.html.erb`, `edit.html.erb`, `answering.html.erb`, `fulfillments_new.html.erb` et `results.html.erb`.
-
-Les contrôleurs transmettent leurs données aux templates à l'aide de **variables d'instance Ruby**, par exemple `@form`, `@fields` ou `@result_rows`. ERB interprète les expressions `<%= ... %>` et les insère dans le HTML. La méthode `h(...)` échappe les valeurs destinées au HTML. 
-
-### 7.5. Flux général d'une requête
-
-```text
-Navigateur
-    |  requête HTTP GET ou POST
-    v
-Rack / config.ru
-    |  sélection du contrôleur Sinatra
-    v
-Controller
-    |  lit params, recherche les objets, vérifie les cas courants
-    v
-Model (Form / Field / Answer)
-    |  SQL préparé via mysql2 / DB
-    v
-MySQL
-    |  enregistrements / résultat SQL
-    v
-Model → Controller
-    |  objets Ruby / variables d'instance
-    v
-Vue ERB → HTML → navigateur
-    ou redirection / erreur HTTP
-```
-
-
-### 8. Référence des routes HTTP
+## 8. Référence des routes HTTP
 
 | Méthode | Route | Contrôleur | Effet |
 |---|---|---|---|
-| GET | `/` | Pages | Accueil |
-| GET | `/exercises` | Forms | Liste par statut |
-| GET | `/exercises/new` | Forms | Formulaire de création |
-| POST | `/traitement` | Forms | Créer un exercice |
-| GET | `/exercises/answering` | Forms | Exercices ouverts aux réponses |
-| GET | `/exercises/:form_id/fields` | Fields | Gérer les champs |
-| POST | `/exercises/:form_id/fields` | Fields | Ajouter un champ |
-| GET | `/exercises/:form_id/fields/:field_id/edit` | Fields | Éditer un champ |
-| POST | `/exercises/:form_id/fields/:field_id/update` | Fields | Enregistrer sa modification |
-| POST | `/exercises/:form_id/fields/:field_id/delete` | Fields | Supprimer un champ |
-| POST | `/exercises/:form_id/complete` | Forms | Passer en `Answering` |
-| GET | `/exercises/:form_id/fulfillments/new` | Forms | Afficher le formulaire de réponse |
-| POST | `/exercises/:form_id/fulfillments` | Forms | Enregistrer une soumission |
-| GET | `/exercises/:form_id/results` | Forms | Afficher les résultats |
-| POST | `/exercises/:form_id/closed` | Forms | Passer en `Closed` |
-| POST | `/exercises/:form_id/delete` | Forms | Supprimer l'exercice |
+| GET | `/` | Pages | Afficher l’accueil. |
+| GET | `/exercises` | Forms | Lister les exercices par statut. |
+| GET | `/exercises/new` | Forms | Afficher le formulaire de création. |
+| POST | `/traitement` | Forms | Créer un exercice en `Building`. |
+| GET | `/exercises/answering` | Forms | Lister les exercices ouverts aux réponses. |
+| GET | `/exercises/:form_id/fields` | Fields | Afficher les questions et leur formulaire d’ajout. |
+| POST | `/exercises/:form_id/fields` | Fields | Ajouter une question. |
+| GET | `/exercises/:form_id/fields/:field_id/edit` | Fields | Afficher le formulaire d’édition d’une question. |
+| POST | `/exercises/:form_id/fields/:field_id/update` | Fields | Enregistrer une modification de question. |
+| POST | `/exercises/:form_id/fields/:field_id/delete` | Fields | Supprimer une question. |
+| POST | `/exercises/:form_id/complete` | Forms | Publier un exercice comportant au moins une question. |
+| GET | `/exercises/:form_id/fulfillments/new` | Forms | Afficher le formulaire de réponse. |
+| POST | `/exercises/:form_id/fulfillments` | Forms | Enregistrer une soumission et revenir à l’accueil. |
+| GET | `/exercises/:form_id/results` | Forms | Afficher la grille des résultats. |
+| GET | `/exercises/:form_id/results/fields/:field_id` | Forms | Afficher les réponses d’une question. |
+| GET | `/exercises/:form_id/results/:attempt_id` | Forms | Afficher le détail d’une tentative. |
+| GET | `/exercises/:form_id/results/:attempt_id/edit` | Forms | Afficher le formulaire d’édition de la tentative. |
+| POST | `/exercises/:form_id/results/:attempt_id/edit` | Forms | Enregistrer les réponses modifiées et revenir au détail. |
+| POST | `/exercises/:form_id/closed` | Forms | Clôturer un exercice ouvert aux réponses. |
+| POST | `/exercises/:form_id/delete` | Forms | Supprimer un exercice en construction ou clôturé. |
 
-Des redirections HTTP permettent de gérer certaines anciennes URL (notamment `/index.html`, `/exercises.html`, `/exercises/new.html`, `/exercises/answering.html`, `/exercises/:form_id/input`, `/exercises/:form_id/fields.html` et `/exercises/:form_id/results.html`) en les renvoyant vers les URL actuelles.
+Les URL principales sont sans extension. `ParentController` supprime le suffixe à partir du premier point du dernier segment, conserve les paramètres de requête et laisse les ressources `/assets/` hors de ce traitement. La redirection est une 301 pour GET et HEAD, et une 308 pour les autres méthodes. Ainsi, `/index.html` redirige vers `/`. L’ancienne route GET `/exercises/:form_id/input` redirige aussi en 301 vers `/exercises/:form_id/fulfillments/new`.
 
+## 9. Vérification du projet
 
-### 9. Tests unitaires et tests d'intégration
+### 9.1. Tests unitaires
 
-**Tests de validation des données**
+Les tests Minitest des modèles s’exécutent sans MySQL. Ils vérifient les limites des titres et des libellés, les statuts, les types de questions, le format des listes de 1 à 10 cases, leur relecture et le regroupement des réponses en tentatives.
 
-Le projet utilise des tests unitaires avec Minitest afin de vérifier que les données transmises aux modèles respectent les règles de validation définies par l'application. Les validations sont testées indépendamment de la base de données, afin de vérifier le comportement des modèles sans requêtes SQL.
-
-Les tests couvrent principalement trois modèles suivants :
-
-- Form : vérification du titre de l'exercice (non vide, 30 caractères maximum) et de la validité de son statut.  
-  
-- Field : vérification du libellé du champ (non vide, 50 caractères maximum) et du type de valeur autorisé.
-
-- Answer : vérification du format des réponses, de leur correspondance avec les champs de l'exercice et de leur longueur (2 000 caractères maximum).
-
-Les tests vérifient également certains comportements des modèles, comme la conversion des valeurs nil en chaînes vides et la distinction entre les réponses vides et les réponses dépassant 100 caractères. Lorsqu'une donnée ne respecte pas les règles définies, le modèle déclenche une ValidationError. Les tests permettent ainsi de s'assurer que les données invalides sont correctement rejetées.
-
-**Tests d'intégration**
-
-En complément des tests unitaires, des tests d'intégration vérifient le fonctionnement de l'application dans son ensemble : requête HTTP, route Sinatra, modèle, base de données MySQL et rendu de la vue. Ils utilisent Minitest avec la gem rack-test, qui envoie des requêtes directement à l'application (chargée depuis `config.ru`) sans démarrer de serveur.
-
-Ces tests s'exécutent sur une base de données dédiée, distincte de la base de développement. Son nom est celui de `DB_DATABASE` suivi de `_test` (par exemple `MAW11_Looper_RGK_test`). Elle est recréée automatiquement à chaque lancement à partir de `docs/db/db_create.sql`, et ses tables sont vidées avant chaque test. Par sécurité, les tests refusent de s'exécuter si le nom de la base ne se termine pas par `_test`. L'utilisateur MySQL défini dans le fichier `.env` doit donc avoir le droit de créer et de supprimer des bases de données.
-
-Les tests couvrent les scénarios principaux suivants :
-
-- Parcours complet d'un exercice : création, ajout d'un champ, passage en `Answering`, envoi d'une réponse et enregistrement de celle-ci en base.
-
-- Affichage des résultats : les pages de résultats d'un exercice et d'une tentative s'affichent correctement avec les réponses enregistrées.
-
-- Données invalides : un titre vide ou une réponse trop longue renvoie une erreur 422, sans qu'aucune donnée ne soit enregistrée.
-
-- Respect des statuts : un exercice n'accepte des réponses qu'en `Answering`, et ses champs ne peuvent être ajoutés ou modifiés qu'en `Building`. Dans les autres cas, l'application renvoie une erreur 404.
-
-- Identifiants invalides : un exercice inexistant, un identifiant non numérique ou un champ appartenant à un autre exercice renvoie une erreur 404, sans modification des données.
-
-- Suppression en cascade : la suppression d'un exercice entraîne celle de ses champs et de ses réponses, sans affecter les autres exercices.
-
-**Exécution des tests :**
-
-Les tests peuvent être exécutés avec les commandes suivantes depuis la racine du projet :
-
+```bash
+bundle exec ruby -Itests -e 'Dir["tests/{form,field,answer}_tests.rb"].sort.each { |file| require_relative file }'
 ```
-bundle exec ruby -Itest tests/form_tests.rb
-```  
+
+### 9.2. Tests d’intégration
+
+Les tests d’intégration chargent `config.ru` et envoient les requêtes via Rack::Test. Ils couvrent le parcours de création et de réponse, les trois vues de résultats, les données invalides, les contraintes de statut, les identifiants erronés et les suppressions en cascade.
+
+`tests/integration_helper.rb` utilise `TEST_DB_DATABASE` si cette variable est définie, sinon `DB_DATABASE` suivi de `_test`. Le helper lit `DB_DATABASE` dans les deux cas. Le suffixe `_test` est obligatoire. Le script de création est appliqué à cette base dédiée à chaque lancement et les tables sont vidées avant chaque scénario. Le compte MySQL de test doit pouvoir recréer cette base.
+
+```bash
+bundle exec ruby tests/integration_tests.rb
 ```
-bundle exec ruby -Itest tests/field_tests.rb
-```  
-```
-bundle exec ruby -Itest tests/answer_tests.rb
-```
-```
-bundle exec ruby -Itest tests/integration_tests.rb
-```
+
+### 9.3. Recette fonctionnelle
+
+| Parcours | Action à reproduire | Résultat attendu |
+|---|---|---|
+| Création et reprise d’un exercice | Créer un titre, revenir à l’accueil, puis rouvrir l’exercice depuis **Manage an exercise**. | La création mène à **Fields**. L’exercice figure en `Building` et son crayon rouvre ses questions. |
+| Gestion des questions | Créer une question de chaque type. Modifier le libellé et le nombre de cases d’une liste. Supprimer une autre question. | La liste des questions reflète chaque changement. L’édition reprend les valeurs déjà enregistrées. |
+| Publication | Tenter de publier un exercice vide depuis **Fields**, puis ajouter une question et publier. | La première action renvoie 422. Après publication, l’exercice est visible dans **Answering** et dans **Take an exercise**. |
+| Envoi et lecture des résultats | Envoyer une tentative avec une liste partiellement remplie et une autre avec toutes ses cases vides. Ouvrir une date, puis un libellé de question. | Les tentatives sont datées. Les valeurs restent aux bons repères. Le détail de la liste vide affiche son gabarit et la grille affiche une croix. |
+| Modification d’une réponse | Ouvrir une tentative antérieure. Changer une valeur, essayer **Annuler**, puis rouvrir et enregistrer une modification après quelques secondes. | Annuler conserve la valeur précédente. Enregistrer met à jour le texte et la date dans les résultats. Le nombre de tentatives reste identique. |
+| Clôture | Clôturer l’exercice, consulter ses résultats et ouvrir à nouveau les URL de saisie ou d’édition. | Les résultats restent visibles. Les URL de saisie et d’édition renvoient 404. |
+| Suppression | Supprimer un exercice de test clôturé qui possède des réponses. | L’exercice disparaît de la liste et ses questions et réponses sont supprimées en cascade. |
+| Compatibilité des liens | Ouvrir `/exercises.html`, puis une ancienne URL `/exercises/:form_id/input` pour un exercice ouvert. | Le navigateur est redirigé vers la liste sans extension, puis vers le formulaire actuel pour le second lien. |
