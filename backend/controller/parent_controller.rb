@@ -3,6 +3,8 @@ class ParentController < Sinatra::Base
   set :static, false
   set :show_exceptions, false
 
+  helpers ViewHelpers
+
   before do
     path = request.path_info
     next if path.start_with?('/assets/')
@@ -18,10 +20,14 @@ class ParentController < Sinatra::Base
 
   # shows the validation message and a link back to the page the user came from
   error ValidationError do
-    status 422
-    @error_message = env['sinatra.error'].message
     @back_path = referer_path
-    erb :'error422.html'
+    render_validation_error(env.fetch('sinatra.error'))
+  end
+
+  def render_validation_error(error, template = :'error422.html')
+    @validation_message = error.message
+    status 422
+    erb template
   end
 
   # returns the path of the previous page only if it is on this website, so the link can't lead elsewhere (!from Claude!)
@@ -30,10 +36,6 @@ class ParentController < Sinatra::Base
     uri.path if uri.host == request.host && uri.path&.start_with?('/')
   rescue URI::InvalidURIError
     nil
-  end
-
-  def h(value)
-    Rack::Utils.escape_html(value.to_s)
   end
 
   def find_form!

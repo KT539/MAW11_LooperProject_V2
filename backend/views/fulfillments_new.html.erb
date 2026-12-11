@@ -1,27 +1,31 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8" />
-  <title><%= h(@form.name) %> — ExerciseLooper</title>
-  <link rel="stylesheet" href="/assets/style.css" />
-</head>
-<body>
-<header class="heading answering">
-  <section class="container">
-    <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
-    <span class="exercise-label">Exercise: <strong><%= h(@form.name) %></strong></span>
-  </section>
-</header>
+<%
+  @page = {
+    header: 'heading answering',
+    title: "#{@form.name} — ExerciseLooper",
+    prefix: 'Exercise: ',
+    label: @form.name,
+    emphasis: true
+  }
+%>
+
 <main class="container">
   <h1>Your take</h1>
+  <%= erb :validation_message, layout: false %>
   <p>If you'd like to come back later to finish, simply submit it with blanks</p>
 
   <form action="/exercises/<%= h(@form_id) %>/fulfillments" method="post" class="fulfillment-form">
     <% @fields.each do |field| %>
+      <% value = @answer_values[field.id.to_s] %>
       <div class="field">
         <% if field.single_line_list? %>
-          <fieldset class="list-answer">
+          <% list_values = Array(value) %>
+          <% error = @list_errors[field.id] %>
+          <% error_id = "answer_#{field.id}_error" %>
+          <fieldset class="list-answer"<% if error %> aria-describedby="<%= h(error_id) %>"<% end %>>
             <legend><%= h(field.label) %></legend>
+            <% if error %>
+              <p class="list-answer-error" id="<%= h(error_id) %>" role="alert"><%= h(error) %></p>
+            <% end %>
             <ol role="list">
               <% field.nb_input.times do |index| %>
                 <% input_id = "answer_#{field.id}_#{index + 1}" %>
@@ -29,7 +33,8 @@
                   <label for="<%= h(input_id) %>"><%= ('a'.ord + index).chr %>)</label>
                   <input type="text" name="answers[<%= h(field.id) %>][]"
                          id="<%= h(input_id) %>"
-                         maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" />
+                         maxlength="<%= @list_text_limits.fetch(field.id) %>"
+                         value="<%= h(list_values[index]) %>" />
                 </li>
               <% end %>
             </ol>
@@ -37,9 +42,10 @@
         <% else %>
           <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
           <% if field.type == 'single_line' %>
-            <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" />
+            <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" value="<%= h(value) %>" />
           <% else %>
-            <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2"></textarea>
+            <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2">
+<%= h(value) %></textarea>
           <% end %>
         <% end %>
       </div>
@@ -50,5 +56,3 @@
     </div>
   </form>
 </main>
-</body>
-</html>

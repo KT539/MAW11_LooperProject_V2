@@ -1,16 +1,4 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8" />
-  <title>500 Erreur serveur</title>
-  <link rel="stylesheet" href="/assets/style.css" />
-</head>
-<body>
-<header class="heading error">
-  <section class="container">
-    <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
-  </section>
-</header>
+<% @page = { header: 'heading error', title: '500 Erreur serveur' } %>
 
 <main class="container">
   <h1>Erreur 500: Erreur serveur.</h1>
@@ -21,7 +9,4 @@
     <a href="<%= h(@back_path) %>"><h2>Revenir à la page précédente.</h2></a>
   <% end %>
   <a href="/"><h2>Revenir à l'accueil.</h2></a>
-
 </main>
-</body>
-</html>

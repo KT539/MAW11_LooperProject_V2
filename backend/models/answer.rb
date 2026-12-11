@@ -1,6 +1,19 @@
 class Answer
   MAX_CONTENT_LENGTH = 2000
 
+  class ListLengthError < ValidationError
+    attr_reader :overflows
+
+    def initialize(overflows)
+      @overflows = overflows
+      super("Une liste dépasse la limite de #{MAX_CONTENT_LENGTH} caractères.")
+    end
+  end
+
+  def self.list_text_limit(input_count)
+    MAX_CONTENT_LENGTH - format_list([], input_count).length
+  end
+
   attr_reader :id, :field_id, :take_id, :take_datetime, :answer_content, :status
 
   def initialize(attributes)
@@ -40,16 +53,23 @@ class Answer
 
     raise ValidationError, 'Question invalide pour cet exercice.' unless (values.keys - field_ids).empty?
 
+    overflows = {}
     responses = fields.map do |field|
       value = values[field.id.to_s]
       content = content_for(field, value)
 
       if content.length > MAX_CONTENT_LENGTH
-        raise ValidationError, "Une réponse ne doit pas dépasser #{MAX_CONTENT_LENGTH} caractères."
+        unless field.single_line_list?
+          raise ValidationError, "Une réponse ne doit pas dépasser #{MAX_CONTENT_LENGTH} caractères."
+        end
+
+        overflows[field.id] = content.length - MAX_CONTENT_LENGTH
       end
 
       [field.id, content]
     end
+
+    raise ListLengthError.new(overflows) unless overflows.empty?
 
     responses
   end
