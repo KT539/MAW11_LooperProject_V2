@@ -245,7 +245,7 @@ Les trois contrôleurs de routes héritent de `ParentController`, qui hérite de
 
 ### 7.3. Erreurs et accès
 
-Un identifiant non numérique, un exercice ou un champ introuvable, ou une route réservée à un autre statut renvoie une erreur HTTP 404. Une `ValidationError`, par exemple un titre vide ou une réponse trop longue, renvoie une page HTML 422. La page 422 affiche un message général et propose un retour à l’accueil. Les erreurs serveur sont présentées par la vue 500.
+Un identifiant non numérique, un exercice ou un champ introuvable, ou une route réservée à un autre statut renvoie une erreur HTTP 404. Une `ValidationError`, par exemple un titre vide ou une réponse trop longue, renvoie un statut HTTP 422 avec la cause du rejet. Pour une erreur de saisie corrigible, l’application réaffiche le formulaire avec les valeurs envoyées. Le bandeau avec le logo permet de revenir à l’accueil, y compris sur la page d’erreur 422. Les erreurs serveur sont présentées par la vue 500.
 
 Le module fonctionne sans gestion de comptes ni de sessions. Le statut de l’exercice et l’appartenance du champ ou de la tentative à l’exercice déterminent si l’opération est autorisée. Tant que l’exercice est ouvert, le lien de la tentative permet d’accéder à son édition. Le parcours suppose donc que les personnes ayant accès à l’interface de gestion sont autorisées à consulter et modifier les réponses. Une tentative n’est associée à aucun compte utilisateur.
 

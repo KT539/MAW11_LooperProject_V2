@@ -17,6 +17,7 @@
 
 <main class="container">
   <h1>Modifier les réponses de la tentative</h1>
+  <%= erb :validation_message, layout: false %>
   <p>
     <% if @attempt[:date] %>
       Tentative du <%= h(@attempt[:date].strftime('%Y-%m-%d %H:%M:%S UTC')) %>
@@ -26,11 +27,10 @@
   <form action="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>/edit"
         method="post" class="fulfillment-form">
     <% @fields.each do |field| %>
-      <% answer = @attempt[:answers][field.id] %>
-      <% content = answer ? answer.answer_content.to_s : '' %>
+      <% value = @answer_values[field.id.to_s] %>
       <div class="field">
         <% if field.single_line_list? %>
-          <% list_values = answer ? answer.list_values(field.nb_input) : [] %>
+          <% list_values = Array(value) %>
           <fieldset class="list-answer">
             <legend><%= h(field.label) %></legend>
             <ol role="list">
@@ -53,12 +53,13 @@
                    name="answers[<%= h(field.id) %>]"
                    id="answer_<%= h(field.id) %>"
                    maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
-                   value="<%= h(content) %>" />
+                   value="<%= h(value) %>" />
           <% else %>
             <textarea name="answers[<%= h(field.id) %>]"
                       id="answer_<%= h(field.id) %>"
                       maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
-                      rows="2"><%= h(content) %></textarea>
+                      rows="2">
+<%= h(value) %></textarea>
           <% end %>
         <% end %>
       </div>
