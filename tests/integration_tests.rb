@@ -94,6 +94,7 @@ class ExerciseIntegrationTest < IntegrationTest
     form = create_form('Exercice A', 'Building', ['Question A'])
     other_form = create_form('Exercice B', 'Building', ['Question B'])
     other_field = other_form.fields.first
+    answering_form = create_form('Exercice C', 'Answering', ['Question C'])
 
     get '/exercises/999/results'
     assert_equal 404, last_response.status
@@ -101,7 +102,7 @@ class ExerciseIntegrationTest < IntegrationTest
     get '/exercises/abc/fields'
     assert_equal 404, last_response.status
 
-    get "/exercises/#{form.id}/results/fields/#{other_field.id}"
+    get "/exercises/#{answering_form.id}/results/fields/#{other_field.id}"
     assert_equal 404, last_response.status
 
     get "/exercises/#{form.id}/fields/#{other_field.id}/edit"
