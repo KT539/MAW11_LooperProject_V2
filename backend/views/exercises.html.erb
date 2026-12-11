@@ -29,7 +29,12 @@
                 <form action="/exercises/<%= h(form.id) %>/complete" method="post" style="display:inline"><button type="submit" class="icon-button" title="Answering" aria-label="Be ready for answers"><i class="fa fa-comment"></i></button></form>
               <% end %>
               <a class="icon-button" href="/exercises/<%= h(form.id) %>/fields" title="Update"><i class="fa fa-edit"></i></a>
-              <form action="/exercises/<%= h(form.id) %>/delete" method="post" style="display:inline"><button type="submit" class="icon-button icon-delete" title="Delete" aria-label="Delete exercise"><i class="fa fa-trash-alt"></i></button></form>
+              <%= erb :delete_confirmation, layout: false, locals: {
+                action: "/exercises/#{form.id}/delete",
+                dialog_id: "delete-exercise-#{form.id}",
+                kind: 'exercise',
+                name: form.name
+              } %>
             </td>
           </tr>
         <% end %>
@@ -69,7 +74,12 @@
             </td>
             <td>
               <a class="icon-button" href="/exercises/<%= h(form.id) %>/results" title="Show results" aria-label="Show results"><i class="fa fa-chart-bar" aria-hidden="true"></i></a>
-              <form action="/exercises/<%= h(form.id) %>/delete" method="post" style="display:inline"><button type="submit" class="icon-button icon-delete" title="Delete" aria-label="Delete exercise"><i class="fa fa-trash-alt"></i></button></form>
+              <%= erb :delete_confirmation, layout: false, locals: {
+                action: "/exercises/#{form.id}/delete",
+                dialog_id: "delete-exercise-#{form.id}",
+                kind: 'exercise',
+                name: form.name
+              } %>
             </td>
           </tr>
         <% end %>

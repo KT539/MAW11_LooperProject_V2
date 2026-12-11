@@ -1,0 +1,22 @@
+<button type="button" class="icon-button icon-delete"
+        popovertarget="<%= h(dialog_id) %>"
+        title="Delete <%= h(kind) %>" aria-label="Delete <%= h(kind) %> <%= h(name) %>">
+  <i class="fa fa-trash-alt" aria-hidden="true"></i>
+</button>
+<div class="delete-confirmation" id="<%= h(dialog_id) %>" popover role="dialog"
+     aria-labelledby="<%= h(dialog_id) %>-title" aria-describedby="<%= h(dialog_id) %>-message">
+  <h2 id="<%= h(dialog_id) %>-title">Delete <%= h(kind) %>?</h2>
+  <p id="<%= h(dialog_id) %>-message">
+    <strong>“<%= h(name) %>”</strong> will be permanently deleted.
+    <% if kind == 'exercise' %>
+      Its questions and answers will also be deleted.
+    <% end %>
+  </p>
+  <form action="<%= h(action) %>" method="post">
+    <div class="delete-confirmation-actions">
+      <button type="button" class="delete-confirmation-cancel"
+              popovertarget="<%= h(dialog_id) %>" popovertargetaction="hide" autofocus>Cancel</button>
+      <button type="submit" class="delete-confirmation-submit">Delete</button>
+    </div>
+  </form>
+</div>
