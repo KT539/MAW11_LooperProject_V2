@@ -34,7 +34,7 @@ class FormsController < ParentController
   end
 
   get '/exercises/:form_id/results' do
-    @form = find_form!
+    @form = find_form_with_status!('Answering', 'Closed')
     @form_id = @form.id
     @fields = @form.fields
     @result_rows = @form.result_rows
@@ -42,7 +42,7 @@ class FormsController < ParentController
   end
 
   get '/exercises/:form_id/results/fields/:field_id' do
-    @form = find_form!
+    @form = find_form_with_status!('Answering', 'Closed')
     @field = find_field!(@form)
     @form_id = @form.id
     @answer_rows = @form.result_rows.filter_map do |attempt|
@@ -79,7 +79,7 @@ class FormsController < ParentController
   end
 
   get '/exercises/:form_id/results/:attempt_id' do
-    @form = find_form!
+    @form = find_form_with_status!('Answering', 'Closed')
     attempt_id = params[:attempt_id].to_s
     halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
 
