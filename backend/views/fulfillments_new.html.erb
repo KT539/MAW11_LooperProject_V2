@@ -14,15 +14,12 @@
 </header>
 <main class="container">
   <h1>Your take</h1>
-  <%= erb :validation_message, layout: false %>
   <p>If you'd like to come back later to finish, simply submit it with blanks</p>
 
   <form action="/exercises/<%= h(@form_id) %>/fulfillments" method="post" class="fulfillment-form">
     <% @fields.each do |field| %>
-      <% value = @answer_values[field.id.to_s] %>
       <div class="field">
         <% if field.single_line_list? %>
-          <% list_values = Array(value) %>
           <fieldset class="list-answer">
             <legend><%= h(field.label) %></legend>
             <ol role="list">
@@ -32,8 +29,7 @@
                   <label for="<%= h(input_id) %>"><%= ('a'.ord + index).chr %>)</label>
                   <input type="text" name="answers[<%= h(field.id) %>][]"
                          id="<%= h(input_id) %>"
-                         maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
-                         value="<%= h(list_values[index]) %>" />
+                         maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" />
                 </li>
               <% end %>
             </ol>
@@ -41,10 +37,9 @@
         <% else %>
           <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
           <% if field.type == 'single_line' %>
-            <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" value="<%= h(value) %>" />
+            <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" />
           <% else %>
-            <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2">
-<%= h(value) %></textarea>
+            <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2"></textarea>
           <% end %>
         <% end %>
       </div>

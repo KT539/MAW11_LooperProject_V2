@@ -230,13 +230,6 @@ label,
   margin-bottom: .5rem;
 }
 
-.validation-message {
-  background: #fff3f4;
-  border-left: .3rem solid #a1222d;
-  color: #821d27;
-  padding: .8rem 1.2rem;
-}
-
 div.field,
 div.actions {
   margin-bottom: 10px;

@@ -1,34 +1,39 @@
 class FieldsController < ParentController
   get '/exercises/:form_id/fields' do
-    form = find_form_with_status!('Building')
-    render_fields(form)
+    @form = find_form_with_status!('Building')
+
+    @form_id = @form.id
+    @fields = @form.fields
+    erb :'fields.html'
   end
 
   post '/exercises/:form_id/fields' do
     form = find_form_with_status!('Building')
-    @field_values = submitted_field_values(1)
-    Field.create(@field_values[:label], @field_values[:type], form.id, @field_values[:nb_input])
+    label = params.dig('field', 'label')
+    value_kind = params.dig('field', 'value_kind')
+    nb_input = params.dig('field', 'nb_input')
+    Field.create(label, value_kind, form.id, nb_input)
 
     redirect "/exercises/#{form.id}/fields"
-  rescue ValidationError => error
-    render_fields(form, error: error)
   end
 
   get '/exercises/:form_id/fields/:field_id/edit' do
-    form = find_form_with_status!('Building')
-    field = find_field!(form)
-    render_field_editor(form, field)
+    @form = find_form_with_status!('Building')
+    @field = find_field!(@form)
+    @form_id = @form.id
+    @field_id = @field.id
+    erb :'edit.html'
   end
 
   post '/exercises/:form_id/fields/:field_id/update' do
     form = find_form_with_status!('Building')
     field = find_field!(form)
-    @field_values = submitted_field_values(field.nb_input)
-    field.update(@field_values[:label], @field_values[:type], @field_values[:nb_input])
+    label = params.dig('field', 'label')
+    value_kind = params.dig('field', 'value_kind')
+    nb_input = params.dig('field', 'nb_input') || field.nb_input
+    field.update(label, value_kind, nb_input)
 
     redirect "/exercises/#{form.id}/fields"
-  rescue ValidationError => error
-    render_field_editor(form, field, error: error)
   end
 
   post '/exercises/:form_id/fields/:field_id/delete' do
@@ -37,30 +42,5 @@ class FieldsController < ParentController
     field.delete
 
     redirect "/exercises/#{form.id}/fields"
-  end
-
-  private
-
-  def submitted_field_values(default_count)
-    values = params['field']
-    values = {} unless values.is_a?(Hash)
-    { label: values['label'], type: values['value_kind'], nb_input: values['nb_input'] || default_count }
-  end
-
-  def render_fields(form, error: nil)
-    @form = form
-    @form_id = form.id
-    @fields = form.fields
-    @field_values ||= { label: '', type: FIELD_TYPES.first, nb_input: 1 }
-
-    error ? render_validation_error(error, :'fields.html') : erb(:'fields.html')
-  end
-
-  def render_field_editor(form, field, error: nil)
-    @form_id = form.id
-    @field_id = field.id
-    @field_values ||= { label: field.label, type: field.type, nb_input: field.nb_input }
-
-    error ? render_validation_error(error, :'edit.html') : erb(:'edit.html')
   end
 end

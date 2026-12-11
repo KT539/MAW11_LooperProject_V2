@@ -17,13 +17,8 @@ class ParentController < Sinatra::Base
   end
 
   error ValidationError do
-    render_validation_error(env.fetch('sinatra.error'))
-  end
-
-  def render_validation_error(error, template = :'error422.html')
-    @validation_message = error.message
     status 422
-    erb template
+    erb :'error422.html'
   end
 
   def h(value)

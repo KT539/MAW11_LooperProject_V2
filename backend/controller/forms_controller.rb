@@ -19,18 +19,18 @@ class FormsController < ParentController
   end
 
   get '/exercises/:form_id/fulfillments/new' do
-    form = find_form_with_status!('Answering', message: 'Exercice indisponible pour les réponses.')
-    render_answer_form(form)
+    @form = find_form_with_status!('Answering', message: 'Exercice indisponible pour les réponses.')
+
+    @form_id = @form.id
+    @fields = @form.fields
+    erb :'fulfillments_new.html'
   end
 
   post '/exercises/:form_id/fulfillments' do
     form = find_form_with_status!('Answering', message: 'Exercice indisponible pour les réponses.')
 
-    values = params['answers'] || {}
-    Answer.create_for_form(form.id, values)
+    Answer.create_for_form(form.id, params['answers'] || {})
     redirect '/'
-  rescue ValidationError => error
-    render_answer_form(form, values: values, error: error)
   end
 
   get '/exercises/:form_id/results' do
@@ -59,10 +59,12 @@ class FormsController < ParentController
     attempt_id = params[:attempt_id].to_s
     halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
 
-    attempt = find_attempt(@form, attempt_id)
-    halt 404, 'Tentative introuvable.' unless attempt
+    @attempt = @form.result_rows.find { |row| row[:id].to_s == attempt_id }
+    halt 404, 'Tentative introuvable.' unless @attempt
 
-    render_answer_form(@form, attempt: attempt)
+    @form_id = @form.id
+    @fields = @form.fields
+    erb :'answer_update.html'
   end
 
   post '/exercises/:form_id/results/:attempt_id/edit' do
@@ -72,15 +74,8 @@ class FormsController < ParentController
     attempt_id = params[:attempt_id].to_s
     halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
 
-    values = params['answers'] || {}
-    Answer.update_attempt(form.id, attempt_id, values)
+    Answer.update_attempt(form.id, attempt_id, params['answers'] || {})
     redirect "/exercises/#{form.id}/results/#{attempt_id}"
-  rescue ValidationError => error
-    current_form = Form.find(form.id)
-    attempt = find_attempt(current_form, attempt_id) if current_form&.answering?
-    raise unless attempt
-
-    render_answer_form(current_form, attempt: attempt, values: values, error: error)
   end
 
   get '/exercises/:form_id/results/:attempt_id' do
@@ -88,7 +83,7 @@ class FormsController < ParentController
     attempt_id = params[:attempt_id].to_s
     halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
 
-    @attempt = find_attempt(@form, attempt_id)
+    @attempt = @form.result_rows.find { |row| row[:id].to_s == attempt_id }
     halt 404, 'Tentative introuvable.' unless @attempt
 
     @form_id = @form.id
@@ -97,12 +92,9 @@ class FormsController < ParentController
   end
 
   post '/traitement' do
-    exercise = params['exercise']
-    @exercise_title = exercise['title'] if exercise.is_a?(Hash)
-    form = Form.create(@exercise_title)
+    title = params.dig('exercise', 'title')
+    form = Form.create(title)
     redirect "/exercises/#{form.id}/fields"
-  rescue ValidationError => error
-    render_validation_error(error, :'new.html')
   end
 
   post '/exercises/:form_id/complete' do
@@ -121,29 +113,5 @@ class FormsController < ParentController
     form = find_form_with_status!('Answering')
     form.update_status('Closed')
     redirect '/exercises'
-  end
-
-  private
-
-  def find_attempt(form, attempt_id)
-    form.result_rows.find { |row| row[:id].to_s == attempt_id }
-  end
-
-  def render_answer_form(form, attempt: nil, values: nil, error: nil)
-    @form = form
-    @form_id = form.id
-    @attempt = attempt
-    @fields = form.fields
-    @answer_values = values.is_a?(Hash) ? values : {}
-    if values.nil? && attempt
-      @answer_values = @fields.to_h do |field|
-        answer = attempt[:answers][field.id]
-        value = field.single_line_list? ? answer&.list_values(field.nb_input) : answer&.answer_content
-        [field.id.to_s, value]
-      end
-    end
-
-    template = attempt ? :'answer_update.html' : :'fulfillments_new.html'
-    error ? render_validation_error(error, template) : erb(template)
   end
 end
