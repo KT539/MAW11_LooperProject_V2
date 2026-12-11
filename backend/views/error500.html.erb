@@ -1,8 +1,4 @@
-<!DOCTYPE html><%#
-HTTP 500 error page view selected by the parent controller.
-It corresponds to an internal error while processing the request.
-The controller sets the HTTP status code, which does not depend on the title written in this page.
-%>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -16,18 +12,12 @@ The controller sets the HTTP status code, which does not depend on the title wri
   </section>
 </header>
 
-<main class="container"><%#
-The page body explains the failure. It does not repeat user input or expose technical details of the exception.
-%>
+<main class="container">
   <h1>Erreur 500: Erreur serveur.</h1>
   <h2>Oups, le serveur a manqué quelque chose.</h2>
-  <img class="img-error" src="/assets/image_error/image500.png" /><%#
-The illustration is a static file served under /assets and is independent of database content.
-%>
+  <img class="img-error" src="/assets/image_error/image500.png" />
   <h2>Veuillez reessayer. Si le problème persiste, nous demandons de revenir un peu plus tard.</h2>
-  <a href="/"><h2>Revenir à l'accueil.</h2></a><%#
-This GET link offers a return to the home page. It does not retry the operation that just failed.
-%>
+  <a href="/"><h2>Revenir à l'accueil.</h2></a>
 
 </main>
 </body>

@@ -1,14 +1,15 @@
 -- MAW11 Looper : données fictives pour une démonstration
 -- Exécuter APRÈS le schéma fourni, sur la même connexion pour tout ce fichier.
--- Inserts sample data into the existing schema.
--- Each run adds a separate set of sample data.
+-- Ce script ajoute des données : aucune suppression, aucun changement du schéma.
+-- Exécuter UNE SEULE FOIS : une nouvelle exécution ajoutera un autre jeu de démo.
 -- Les identifiants sont récupérés par LAST_INSERT_ID(), même si la base contient déjà des données.
--- The sample questions use the single_line and multi_line types.
--- MySQL derives answers.status from the inserted content.
+-- Types utilisés : single_line et multi_line (à faire correspondre aux types reconnus par l'application).
+-- answers.status est généré : il ne doit jamais être renseigné dans les INSERT.
 --
--- All answers from one sample attempt share the same answer_datetime.
--- Distinct timestamps between attempts match the grouping used by Ruby.
--- Ruby groups answers by timestamp because the schema has no dedicated attempt ID.
+-- Convention de démonstration : les réponses d'une même tentative ont exactement
+-- le même answer_datetime ; chaque tentative reçoit une date/heure distincte.
+-- Le schéma ne contient pas de take_id : cette convention ne crée pas de vraie
+-- relation de tentative et doit correspondre au regroupement utilisé dans l'application.
 --
 -- Parcours suggéré :
 -- 1. Ruby : afficher plusieurs tentatives, puis les réponses à un même champ.
@@ -18,20 +19,15 @@
 -- 5. Bilan : compléter un exercice Answering.
 -- 6. HTML : compléter les champs d'un exercice Building sans réponse.
 --
--- The sample text contains accented characters. Use the same encoding for the
--- connection as for the schema.
 SET NAMES utf8mb4;
 USE MAW11_Looper_RGK;
--- Groups the sample inserts into the transaction committed below.
 START TRANSACTION;
 
 -- Exercice 1 : Révision Ruby et MVC (Answering)
 INSERT INTO forms (name, status) VALUES ('Révision Ruby et MVC', 'Answering');
--- Saves the exercise ID for this connection. The sample questions use this reference.
 SET @demo_form_1 = LAST_INSERT_ID();
 
 INSERT INTO fields (label, type, form_id) VALUES ('Quel mot-clé définit une fonction ?', 'single_line', @demo_form_1);
--- Saves the question ID so subsequent answers refer to the correct row.
 SET @demo_field_1_1 = LAST_INSERT_ID();
 INSERT INTO fields (label, type, form_id) VALUES ('Citer deux responsabilités du modèle', 'single_line', @demo_form_1);
 SET @demo_field_1_2 = LAST_INSERT_ID();
@@ -62,7 +58,6 @@ INSERT INTO answers (answer_content, answer_datetime, field_id) VALUES
     ('Validation et accès à la base de données', '2026-10-29 09:04:00', @demo_field_1_2),
     ('Il analyse la demande de l''utilisateur, déclenche le traitement adapté et fournit à la vue les données à afficher, sans construire lui-même la présentation HTML.', '2026-10-29 09:04:00', @demo_field_1_3);
 
--- Both an empty string and NULL are used to test how unanswered questions appear.
 -- Tentative 5 de cet exercice : 2026-10-29 09:05:00
 INSERT INTO answers (answer_content, answer_datetime, field_id) VALUES
     ('def', '2026-10-29 09:05:00', @demo_field_1_1),
@@ -150,13 +145,10 @@ SET @demo_field_4_2 = LAST_INSERT_ID();
 INSERT INTO fields (label, type, form_id) VALUES ('Expliquer une media query', 'multi_line', @demo_form_4);
 SET @demo_field_4_3 = LAST_INSERT_ID();
 
--- Commits the four exercises and their data before running the verification queries.
 COMMIT;
 
 -- Contrôle limité aux formulaires insérés par cette exécution.
 -- Attendu : 4 formulaires, 12 champs, 13 tentatives conventionnelles, 39 réponses.
--- LEFT JOIN keeps exercises with no attempts in the summary. DISTINCT avoids
--- counting their questions more than once.
 SELECT f.name, f.status,
        COUNT(DISTINCT fld.id) AS nombre_champs,
        COUNT(DISTINCT a.answer_datetime) AS nombre_tentatives,
@@ -169,7 +161,6 @@ GROUP BY f.id, f.name, f.status
 ORDER BY f.id;
 
 -- Statuts générés attendus : empty = 3, answered = 31, answered_long = 5.
--- Totals the generated statuses for answers in the four exercises added by this run.
 SELECT a.status, COUNT(*) AS nombre
 FROM answers AS a
 JOIN fields AS fld ON fld.id = a.field_id

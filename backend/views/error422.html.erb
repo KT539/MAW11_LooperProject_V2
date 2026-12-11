@@ -1,8 +1,4 @@
-<!DOCTYPE html><%#
-HTTP 422 error page view selected by the parent controller.
-It corresponds to data rejected by model validations.
-The controller sets the HTTP status code, which does not depend on the title written in this page.
-%>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -14,15 +10,11 @@ The controller sets the HTTP status code, which does not depend on the title wri
 
 </header>
 
-<main class="container"><%#
-The page body explains the failure. It does not repeat user input or expose technical details of the exception.
-%>
+<main class="container">
   <h1>Erreur 422: Données invalides.</h1>
   <h2>Apparemment, une donnée n'est pas adéquates.</h2>
   <h2>Nous vous recommandons de vérifier les données entrées.</h2>
-  <a href="/"><h2>Revenir à l'accueil.</h2></a><%#
-This GET link offers a return to the home page. It does not retry the operation that just failed.
-%>
+  <a href="/"><h2>Revenir à l'accueil.</h2></a>
 
 </main>
 </body>

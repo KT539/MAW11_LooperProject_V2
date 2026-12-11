@@ -1,8 +1,4 @@
-<!DOCTYPE html><%#
-Detail view for one attempt selected from the results matrix.
-@attempt contains the date and answers indexed by question. @fields sets the order of the labels.
-The controller has checked that the attempt belongs to the exercise identified by the URL.
-%>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -19,19 +15,14 @@ The controller has checked that the attempt belongs to the exercise identified b
 
 <main class="container attempt-detail">
   <h1>
-    <% if @attempt[:date] %><%#
-The view displays a formatted date when one exists and a fallback message when the date is nil.
-%>
+    <% if @attempt[:date] %>
       <%= h(format_local_datetime(@attempt[:date])) %>
     <% else %>
       Date non renseignée
     <% end %>
   </h1>
 
-  <% if @form.answering? %><%#
-The edit link is offered only while the exercise is open for answers.
-The edit route also checks this state before allowing a change.
-%>
+  <% if @form.answering? %>
     <p class="actions">
       <a class="button"
         href="/exercises/<%= h(@form_id) %>/results/<%= h(@attempt[:id]) %>/edit">
@@ -40,23 +31,12 @@ The edit route also checks this state before allowing a change.
     </p>
   <% end %>
 
-  <dl class="attempt-answers"><%#
-dl pairs each dt label with dd content, a suitable structure for displaying individual questions and answers.
-%>
-    <% @fields.each do |field| %><%#
-The loop displays every question in the exercise, even when an answer is missing from this attempt.
-%>
-      <% content = @attempt[:answers][field.id]&.detail_content %><%#
-The &. operator calls detail_content only when an Answer object exists.
-The model prepares the content to display and can return nil for an empty answer.
-%>
+  <dl class="attempt-answers">
+    <% @fields.each do |field| %>
+      <% content = @attempt[:answers][field.id]&.detail_content %>
       <dt><%= h(field.label) %></dt>
-      <% if content %><%#
-nil selects the no-answer message. Available content is displayed as text after HTML escaping.
-%>
-        <dd class="attempt-answer-content"><%= h(content) %></dd><%#
-The CSS class preserves the text's presentation. h prevents answers from being interpreted as HTML code.
-%>
+      <% if content %>
+        <dd class="attempt-answer-content"><%= h(content) %></dd>
       <% else %>
         <dd><em>Aucune réponse</em></dd>
       <% end %>

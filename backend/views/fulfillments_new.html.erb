@@ -1,15 +1,8 @@
-<!DOCTYPE html><%#
-View of a new attempt for the exercise selected from the answering list.
-FormsController prepares @form, @fields, @answer_values, @list_text_limits, and @list_errors.
-Redisplayed values can come from a submission rejected because a list exceeded its character budget.
-The same form is then rendered with HTTP status 422 and messages attached to the relevant questions.
-%>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <title><%= h(@form.name) %> — ExerciseLooper</title><%#
-The browser tab title includes the exercise name. h protects dynamic values inserted into the HTML.
-%>
+  <title><%= h(@form.name) %> — ExerciseLooper</title>
   <link rel="stylesheet" href="/assets/style.css" />
 </head>
 <body>
@@ -23,71 +16,35 @@ The browser tab title includes the exercise name. h protects dynamic values inse
   <h1>Your take</h1>
   <p>If you'd like to come back later to finish, simply submit it with blanks</p>
 
-  <form action="/exercises/<%= h(@form_id) %>/fulfillments" method="post" class="fulfillment-form"><%#
-The POST to /fulfillments creates an attempt. Each answer is identified by its question ID in the answers parameter.
-%>
-    <% @fields.each do |field| %><%#
-The loop follows the question order supplied by the controller to build the questionnaire fields.
-%>
-      <% value = @answer_values[field.id.to_s] %><%#
-HTTP parameters have string keys. to_s lets this lookup use the question ID to retrieve its value.
-The controller supplies saved answers or the values submitted with an invalid form so the user's input is preserved.
-%>
+  <form action="/exercises/<%= h(@form_id) %>/fulfillments" method="post" class="fulfillment-form">
+    <% @fields.each do |field| %>
+      <% value = @answer_values[field.id.to_s] %>
       <div class="field">
-        <% if field.single_line_list? %><%#
-A list question has several inputs. Other question types use a single input or a multiline text area.
-%>
-          <% list_values = Array(value) %><%#
-Array ensures the value is a collection and turns a missing value into an empty array.
-%>
-          <% error = @list_errors[field.id] %><%#
-The controller attaches a message to this question when a list exceeds its total character budget.
-%>
-          <% error_id = "answer_#{field.id}_error" %><%#
-This unique HTML ID connects the input group to its error message through aria-describedby.
-%>
-          <fieldset class="list-answer"<% if error %> aria-describedby="<%= h(error_id) %>"<% end %>><%#
-fieldset and legend group the inputs for one question. The description attribute is added only when an error exists.
-%>
+        <% if field.single_line_list? %>
+          <% list_values = Array(value) %>
+          <% error = @list_errors[field.id] %>
+          <% error_id = "answer_#{field.id}_error" %>
+          <fieldset class="list-answer"<% if error %> aria-describedby="<%= h(error_id) %>"<% end %>>
             <legend><%= h(field.label) %></legend>
             <% if error %>
-              <p class="list-answer-error" id="<%= h(error_id) %>" role="alert"><%= h(error) %></p><%#
-The alert role makes accessibility tools announce the error message. h also escapes this message.
-%>
+              <p class="list-answer-error" id="<%= h(error_id) %>" role="alert"><%= h(error) %></p>
             <% end %>
             <ol role="list">
-              <% field.nb_input.times do |index| %><%#
-nb_input determines the number of inputs. times supplies a zero-based index.
-%>
-                <% input_id = "answer_#{field.id}_#{index + 1}" %><%#
-The ID combines the question and input number to avoid duplicates and connect each label to the correct input.
-%>
+              <% field.nb_input.times do |index| %>
+                <% input_id = "answer_#{field.id}_#{index + 1}" %>
                 <li>
-                  <label for="<%= h(input_id) %>"><%= ('a'.ord + index).chr %>)</label><%#
-ord returns the character code for a. chr converts the incremented code back to a letter to produce a, b, c, and so on.
-%>
-                  <input type="text" name="answers[<%= h(field.id) %>][]"<%#
-The empty brackets after the question ID make the controller receive an array of strings for this list question.
-%>
+                  <label for="<%= h(input_id) %>"><%= ('a'.ord + index).chr %>)</label>
+                  <input type="text" name="answers[<%= h(field.id) %>][]"
                          id="<%= h(input_id) %>"
-                         maxlength="<%= @list_text_limits.fetch(field.id) %>"<%#
-The controller calculates the space left after list markers and separators within the total limit of 2,000 characters.
-This HTML limit applies to each input and cannot enforce the combined length. The model checks that total again.
-%>
-                         value="<%= h(list_values[index]) %>" /><%#
-An existing value is shown again at its own index. A missing entry becomes an empty input after passing through h.
-%>
+                         maxlength="<%= @list_text_limits.fetch(field.id) %>"
+                         value="<%= h(list_values[index]) %>" />
                 </li>
               <% end %>
             </ol>
           </fieldset>
         <% else %>
-          <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label><%#
-For non-list question types, the label and control share an ID based on the question.
-%>
-          <% if field.type == 'single_line' %><%#
-The single_line type displays a one-line input. The other branch displays a textarea for multiple lines.
-%>
+          <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
+          <% if field.type == 'single_line' %>
             <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" value="<%= h(value) %>" />
           <% else %>
             <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2"><%= h(value) %></textarea>
@@ -96,13 +53,8 @@ The single_line type displays a one-line input. The other branch displays a text
       </div>
     <% end %>
 
-    <div class="actions"><%#
-Inputs remain optional so an attempt can also be saved with blank answers.
-The models validate the structure, IDs, and lengths before changing answers in the database.
-%>
-      <input type="submit" value="Save" /><%#
-Save sends all inputs to the server. After successful creation, the controller redirects to the home page.
-%>
+    <div class="actions">
+      <input type="submit" value="Save" />
     </div>
   </form>
 </main>

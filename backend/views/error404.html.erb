@@ -1,8 +1,4 @@
-<!DOCTYPE html><%#
-HTTP 404 error page view selected by the parent controller.
-It corresponds to a missing route or a resource the controller cannot find.
-The controller sets the HTTP status code, which does not depend on the title written in this page.
-%>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -16,18 +12,12 @@ The controller sets the HTTP status code, which does not depend on the title wri
   </section>
 </header>
 
-<main class="container"><%#
-The page body explains the failure. It does not repeat user input or expose technical details of the exception.
-%>
+<main class="container">
   <h1>Erreur 404: Page introuvable.</h1>
   <h2>Mince, il semblerait qu'il y ait une erreur de chemin.</h2>
-  <img class="img-error" src="/assets/image_error/image404.png" /><%#
-The illustration is a static file served under /assets and is independent of database content.
-%>
+  <img class="img-error" src="/assets/image_error/image404.png" />
   <h2>Ce n'est pas grave, vérifiez que l'adresse que vous cherchiez est correcte ou revenez simplement au point de départ.</h2>
-  <a href="/"><h2>Revenir à l'accueil.</h2></a><%#
-This GET link offers a return to the home page. It does not retry the operation that just failed.
-%>
+  <a href="/"><h2>Revenir à l'accueil.</h2></a>
 
 
 </main>
