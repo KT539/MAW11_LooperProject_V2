@@ -5,10 +5,16 @@ class ParentController < Sinatra::Base
 
   helpers ViewHelpers
 
+  # texts of the error page, for each status code it can show
+  ERROR_PAGES = {
+    404 => { title: 'Page not found', advice: 'Check the address or return to the home page.' },
+    422 => { title: 'Invalid input', advice: 'Check the values you entered and try again.' },
+    500 => { title: 'Server error', advice: 'Try again later.' }
+  }.freeze
+
+  # redirects the old addresses ending with an extension (for example: /exercises.html) to the same address without it
   before do
     path = request.path_info
-    next if path.start_with?('/assets/')
-
     clean_path = path.gsub(%r{\.[^/]*\z}, '')
     next if clean_path == path
 
@@ -20,14 +26,25 @@ class ParentController < Sinatra::Base
 
   # shows the validation message and a link back to the page the user came from
   error ValidationError do
-    @back_path = referer_path
     render_validation_error(env.fetch('sinatra.error'))
   end
 
-  def render_validation_error(error, template = :'errors/422.html')
+  # without a template, shows the 422 error page ; with one, shows that page again with the message above its form
+  def render_validation_error(error, template = nil)
+    return render_error_page(422, error.message) unless template
+
     @validation_message = error.message
     status 422
     erb template
+  end
+
+  def render_error_page(status_code, message)
+    status status_code
+    @status_code = status_code
+    @error_page = ERROR_PAGES.fetch(status_code)
+    @error_message = message
+    @back_path = referer_path
+    erb :'errors/show.html'
   end
 
   # returns the path of the previous page only if it is on this website, so the link can't lead elsewhere (!from Claude!)
@@ -38,11 +55,15 @@ class ParentController < Sinatra::Base
     nil
   end
 
-  def find_form!
-    form_id = params[:form_id].to_s
-    halt 404, 'Exercise not found.' unless form_id.match?(/\A\d+\z/)
+  # returns the id given in the URL, or sends a 404 error if it isn't a number
+  def id_param!(name, message)
+    id = params[name].to_s
+    halt 404, message unless id.match?(/\A\d+\z/)
+    id
+  end
 
-    form = Form.find(form_id)
+  def find_form!
+    form = Form.find(id_param!(:form_id, 'Exercise not found.'))
     halt 404, 'Exercise not found.' unless form
     form
   end
@@ -55,29 +76,20 @@ class ParentController < Sinatra::Base
   end
 
   def find_field!(form)
-    field_id = params[:field_id].to_s
-    halt 404, 'Question not found.' unless field_id.match?(/\A\d+\z/)
-
-    field = Field.find(field_id, form.id)
+    field = Field.find(id_param!(:field_id, 'Question not found.'), form.id)
     halt 404, 'Question not found.' unless field
     field
   end
 
   # shows the message given to halt 404 (e.g. 'Exercise not found.'), or a generic one for an unknown address
   not_found do
-    status 404
     halt_message = response.body.is_a?(Array) ? response.body.join : ''
-    @error_message = halt_message.empty? ? 'The requested page does not exist.' : halt_message
-    @back_path = referer_path
-    erb :'errors/404.html'
+    render_error_page(404, halt_message.empty? ? 'The requested page does not exist.' : halt_message)
   end
 
   # the technical details of the error are never shown to the user
   error 500 do
-    status 500
-    @error_message = 'An unexpected server error occurred.'
-    @back_path = referer_path
-    erb :'errors/500.html'
+    render_error_page(500, 'An unexpected server error occurred.')
   end
 end
 

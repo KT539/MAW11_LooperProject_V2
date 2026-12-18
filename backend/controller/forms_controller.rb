@@ -1,4 +1,8 @@
 class FormsController < ParentController
+  TAKE_NOT_FOUND_MESSAGE = 'Take not found.'.freeze
+  CLOSED_EDIT_MESSAGE = 'This exercise is closed for editing.'.freeze
+  CLOSED_SUBMISSION_MESSAGE = 'This exercise is closed for submissions.'.freeze
+
   get '/exercises' do
     @forms_by_status = Form.all.group_by { |form| form.status }
     erb :'exercises/index.html'
@@ -19,12 +23,12 @@ class FormsController < ParentController
   end
 
   get '/exercises/:form_id/takes/new' do
-    form = find_form_with_status!('Answering', message: 'This exercise is closed for submissions.')
+    form = find_form_with_status!('Answering', message: CLOSED_SUBMISSION_MESSAGE)
     render_take_form(form)
   end
 
   post '/exercises/:form_id/takes' do
-    form = find_form_with_status!('Answering', message: 'This exercise is closed for submissions.')
+    form = find_form_with_status!('Answering', message: CLOSED_SUBMISSION_MESSAGE)
 
     values = params['answers'] || {}
     Answer.create_for_form(form.id, values)
@@ -53,24 +57,13 @@ class FormsController < ParentController
   end
 
   get '/exercises/:form_id/takes/:take_id/edit' do
-    @form = find_form!
-    halt 404, 'This exercise is closed for editing.' unless @form.answering?
-
-    take_id = params[:take_id].to_s
-    halt 404, 'Take not found.' unless take_id.match?(/\A\d+\z/)
-
-    take = find_take(@form, take_id)
-    halt 404, 'Take not found.' unless take
-
-    render_take_form(@form, take: take)
+    form = find_form_with_status!('Answering', message: CLOSED_EDIT_MESSAGE)
+    render_take_form(form, take: find_take!(form))
   end
 
   post '/exercises/:form_id/takes/:take_id/update' do
-    form = find_form!
-    halt 404, 'This exercise is closed for editing.' unless form.answering?
-
-    take_id = params[:take_id].to_s
-    halt 404, 'Take not found.' unless take_id.match?(/\A\d+\z/)
+    form = find_form_with_status!('Answering', message: CLOSED_EDIT_MESSAGE)
+    take_id = id_param!(:take_id, TAKE_NOT_FOUND_MESSAGE)
 
     values = params['answers'] || {}
     Answer.update_take(form.id, take_id, values)
@@ -85,12 +78,7 @@ class FormsController < ParentController
 
   get '/exercises/:form_id/takes/:take_id' do
     @form = find_form_with_status!('Answering', 'Closed')
-    take_id = params[:take_id].to_s
-    halt 404, 'Take not found.' unless take_id.match?(/\A\d+\z/)
-
-    @take = find_take(@form, take_id)
-    halt 404, 'Take not found.' unless @take
-
+    @take = find_take!(@form)
     @form_id = @form.id
     @fields = @form.fields
     erb :'takes/show.html'
@@ -129,6 +117,12 @@ class FormsController < ParentController
     form.result_rows.find { |row| row[:id].to_s == take_id }
   end
 
+  def find_take!(form)
+    take = find_take(form, id_param!(:take_id, TAKE_NOT_FOUND_MESSAGE))
+    halt 404, TAKE_NOT_FOUND_MESSAGE unless take
+    take
+  end
+
   def render_take_form(form, take: nil, values: nil, error: nil)
     @form = form
     @form_id = form.id
@@ -152,7 +146,7 @@ class FormsController < ParentController
     if error.is_a?(Answer::ListLengthError)
       @list_errors = error.overflows.transform_values do |excess|
         characters = excess == 1 ? 'character' : 'characters'
-        "Remove #{excess} #{characters} from this list. The 2,000-character limit includes labels and separators."
+        "Remove #{excess} #{characters} from this list. The #{Answer::MAX_CONTENT_LENGTH}-character limit includes labels and separators."
       end
       status 422
     elsif error

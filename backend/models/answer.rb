@@ -1,7 +1,7 @@
 class Answer
   MAX_CONTENT_LENGTH = 2000
   LONG_CONTENT_THRESHOLD = 100
-  LIST_LABEL_LENGTH = "a) ".length
+  LIST_LABEL_LENGTH = "a) ".length # length of the marker and its space before each line of a list
   LIST_SEPARATOR = " / ".freeze
 
   class ListLengthError < ValidationError
@@ -11,6 +11,11 @@ class Answer
       @overflows = overflows
       super("A list exceeds the #{MAX_CONTENT_LENGTH}-character limit.")
     end
+  end
+
+  # letter shown before each input of a list, and stored before each of its lines : 'a)', 'b)', ... ; from Claude
+  def self.list_marker(index)
+    "#{('a'.ord + index).chr})"
   end
 
   def self.list_text_limit(input_count)
@@ -96,8 +101,7 @@ class Answer
 
   def self.format_list(lines, input_count)
     input_count.times.map do |index|
-      letter = ('a'.ord + index).chr
-      "#{letter}) #{lines[index]}"
+      "#{list_marker(index)} #{lines[index]}"
     end.join(LIST_SEPARATOR)
   end
   private_class_method :validated_rows, :content_and_lengths_for, :format_list
@@ -124,7 +128,6 @@ class Answer
       DB.query('ROLLBACK')
       raise
     end
-    responses.length
   end
 
   # 1 take = 1 line, in chronological order, with all answers tied to each question
@@ -173,7 +176,6 @@ class Answer
       end
 
       DB.query('COMMIT')
-      responses.length
     rescue StandardError
       DB.query('ROLLBACK')
       raise
@@ -194,9 +196,9 @@ class Answer
     return values if values
 
     input_count.times.map do |index|
-      prefix = "#{('a'.ord + index).chr}) "
+      prefix = "#{Answer.list_marker(index)} "
       start = content.start_with?(prefix) ? prefix.length : 0
-      next_marker = "#{LIST_SEPARATOR}#{('a'.ord + index + 1).chr}) "
+      next_marker = "#{LIST_SEPARATOR}#{Answer.list_marker(index + 1)} "
       stop = index < input_count - 1 ? content.index(next_marker, start) : nil
       value = stop ? content[start...stop] : content[start..]
       content = stop ? content[(stop + LIST_SEPARATOR.length)..] : ''

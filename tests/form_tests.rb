@@ -3,41 +3,33 @@ require_relative 'tests_helper'
 class FormTest < Minitest::Test
 
   def test_valid_title
-    assert_nil Form.validate!('Mathématiques', 'Building')
+    assert_equal 'Mathématiques', Form.validate!('Mathématiques')
+  end
+
+  def test_title_is_stripped
+    assert_equal 'Mathématiques', Form.validate!('  Mathématiques  ')
   end
 
   def test_empty_title
     assert_raises(ValidationError) do
-      Form.validate!('', 'Building')
+      Form.validate!('')
     end
   end
 
   def test_title_with_only_spaces
     assert_raises(ValidationError) do
-      Form.validate!('   ', 'Building')
+      Form.validate!('   ')
     end
   end
 
   def test_title_too_long
     assert_raises(ValidationError) do
-      Form.validate!('a' * 31, 'Building')
+      Form.validate!('a' * (Form::MAX_NAME_LENGTH + 1))
     end
   end
 
   def test_title_at_maximum_length
-    assert_nil Form.validate!('a' * 30, 'Building')
-  end
-
-  def test_valid_statuses
-    ['Building', 'Answering', 'Closed'].each do |status|
-      assert_nil Form.validate!('Test', status)
-    end
-  end
-
-  def test_invalid_status
-    assert_raises(ValidationError) do
-      Form.validate!('Test', 'Pending')
-    end
+    assert_equal 'a' * Form::MAX_NAME_LENGTH, Form.validate!('a' * Form::MAX_NAME_LENGTH)
   end
 
   def test_building?
@@ -65,10 +57,13 @@ class FormTest < Minitest::Test
     assert_equal 3, form.fields_count
   end
 
-  def test_nil_status
+  def test_update_status_with_nil_status
+    form = Form.new('id' => 1, 'name' => 'Test', 'status' => 'Building')
+
     assert_raises(ValidationError) do
-      Form.validate!('Test', nil)
+      form.update_status(nil)
     end
+    assert_equal 'Building', form.status
   end
 
   def test_update_status_with_invalid_status
