@@ -42,7 +42,7 @@ class Field
   end
 
   # only a list has several inputs ; every other type always has exactly one
-  def self.validated_input_count(type, value)
+  def self.validate_input_count!(type, value)
     return 1 unless type == 'single_line_list'
 
     count = Integer((value || 1).to_s, 10, exception: false)
@@ -54,7 +54,7 @@ class Field
 
   def self.create(label, type, form_id, nb_input = 1)
     label, type = validate!(label, type)
-    nb_input = validated_input_count(type, nb_input)
+    nb_input = validate_input_count!(type, nb_input)
 
     DB.prepare('INSERT INTO fields (label, type, form_id, nb_input) VALUES (?, ?, ?, ?)').execute(label, type, form_id, nb_input)
     Field.new('id' => DB.last_id, 'label' => label, 'type' => type, 'form_id' => form_id, 'nb_input' => nb_input)
@@ -62,7 +62,7 @@ class Field
 
   def update(label, type, nb_input = @nb_input)
     label, type = Field.validate!(label, type)
-    nb_input = Field.validated_input_count(type, nb_input)
+    nb_input = Field.validate_input_count!(type, nb_input)
 
     DB.prepare('UPDATE fields SET label = ?, type = ?, nb_input = ? WHERE id = ? AND form_id = ?').execute(label, type, nb_input, @id, @form_id)
     @label = label

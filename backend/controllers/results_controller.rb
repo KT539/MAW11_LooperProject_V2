@@ -4,7 +4,7 @@ class ResultsController < ApplicationController
     @form = find_form_with_status!('Answering', 'Closed')
     @form_id = @form.id
     @fields = @form.fields
-    @result_rows = @form.result_rows
+    @takes = @form.takes
     erb :'results/index.html'
   end
 
@@ -12,9 +12,8 @@ class ResultsController < ApplicationController
     @form = find_form_with_status!('Answering', 'Closed')
     @field = find_field!(@form)
     @form_id = @form.id
-    @answer_rows = @form.result_rows.filter_map do |take|
-      answer = take[:answers][@field.id]
-      { take_id: take[:id], date: take[:date], answer: answer } if answer
+    @answer_rows = Answer.all_for_form(@form.id, field_id: @field.id).map do |answer|
+      { take_id: answer.take_id, date: answer.take_datetime, answer: answer }
     end
     erb :'results/field.html'
   end

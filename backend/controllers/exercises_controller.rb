@@ -10,7 +10,7 @@ class ExercisesController < ApplicationController
   end
 
   get '/exercises/answering' do
-    @answering_forms = Form.all.select { |form| form.answering? }
+    @answering_forms = Form.with_status('Answering')
     erb :'exercises/answering.html'
   end
 
@@ -25,7 +25,7 @@ class ExercisesController < ApplicationController
 
   post '/exercises/:form_id/complete' do
     form = find_form_with_status!('Building')
-    form.complete
+    form.publish
     redirect '/exercises'
   end
 

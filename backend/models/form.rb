@@ -25,6 +25,11 @@ class Form
     rows.map { |row| Form.new(row) }
   end
 
+  def self.with_status(status)
+    rows = DB.prepare("#{SELECT_SQL} WHERE forms.status = ? ORDER BY forms.id").execute(status)
+    rows.map { |row| Form.new(row) }
+  end
+
   def self.find(form_id)
     row = DB.prepare("#{SELECT_SQL} WHERE forms.id = ?").execute(form_id).first
     row ? Form.new(row) : nil
@@ -53,7 +58,7 @@ class Form
     Field.all_for_form(@id)
   end
 
-  def result_rows
+  def takes
     Take.all_for_form(@id)
   end
 
@@ -65,7 +70,7 @@ class Form
     @status == 'Answering'
   end
 
-  def complete
+  def publish
     raise ValidationError, 'Add at least one question before publishing the exercise.' if @fields_count.zero?
 
     update_status('Answering')

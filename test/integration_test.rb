@@ -60,7 +60,7 @@ class ExerciseIntegrationTest < IntegrationTest
     field = form.fields.first
     Take.create(form.id, field.id.to_s => '1515')
 
-    take_id = form.result_rows.first[:id]
+    take_id = form.takes.first[:id]
     take_path = "/exercises/#{form.id}/takes/#{take_id}"
     get "/exercises/#{form.id}/results"
     assert last_response.ok?
@@ -156,7 +156,7 @@ class ExerciseIntegrationTest < IntegrationTest
     accepted_values = values.merge(list.id.to_s => ['a' * 1494 + ' / b) ', 'b' * 491])
     post "#{path}/takes", answers: accepted_values
     assert last_response.redirect?
-    take = form.result_rows.first
+    take = form.takes.first
     list_answer = take.fetch(:answers).fetch(list.id)
     assert_equal 2000, list_answer.answer_content.length
     assert_equal accepted_values.fetch(list.id.to_s), list_answer.list_values(2)
@@ -172,14 +172,14 @@ class ExerciseIntegrationTest < IntegrationTest
     assert_includes last_response.body, 'Save changes'
     assert_includes last_response.body, 'Remove 9 characters from this list.'
     values.fetch(list.id.to_s).each { |value| assert_includes last_response.body, %(value="#{value}") }
-    assert_equal list_answer.answer_content, form.result_rows.first.fetch(:answers).fetch(list.id).answer_content
+    assert_equal list_answer.answer_content, form.takes.first.fetch(:answers).fetch(list.id).answer_content
 
     edited_values = values.merge(list.id.to_s => ['', 'x' * 1991])
     post update_path, answers: edited_values
     assert last_response.redirect?
     assert_equal take_path, URI(last_response.location).path
     assert_equal 2, count('answers')
-    edited_answer = form.result_rows.first.fetch(:answers).fetch(list.id)
+    edited_answer = form.takes.first.fetch(:answers).fetch(list.id)
     assert_equal 2000, edited_answer.answer_content.length
     assert_equal edited_values.fetch(list.id.to_s), edited_answer.list_values(2)
   end
@@ -250,7 +250,7 @@ class ExerciseIntegrationTest < IntegrationTest
     assert last_response.ok?
     assert_equal cases.keys, last_response.body.scan(/aria-label="(No answer|Short answer|Long answer)"/).flatten
     assert_equal 'a)  / b)  / c)  / d)  / e)  / f)  / g)  / h)  / i)  / j) ',
-                 form.result_rows.first.fetch(:answers).fetch(list.id).answer_content
+                 form.takes.first.fetch(:answers).fetch(list.id).answer_content
   end
 
 
@@ -306,7 +306,7 @@ class ExerciseIntegrationTest < IntegrationTest
 
     post "#{path}/takes", answers: { list.id.to_s => %w[cat dog], note.id.to_s => 'Contexte initial' }
     assert last_response.redirect?
-    take = form.result_rows.first
+    take = form.takes.first
     before = take.fetch(:answers).transform_values(&:answer_content)
     take_path = "#{path}/takes/#{take.fetch(:id)}"
     update_path = "#{take_path}/update"
@@ -321,13 +321,13 @@ class ExerciseIntegrationTest < IntegrationTest
     list_values.each { |value| assert_input_value("answers[#{list.id}][]", value) }
     assert_includes last_response.body, Rack::Utils.escape_html(updated_note)
     assert_equal 2, count('answers')
-    assert_equal before, form.result_rows.first.fetch(:answers).transform_values(&:answer_content)
+    assert_equal before, form.takes.first.fetch(:answers).transform_values(&:answer_content)
 
     corrected_note = 'Brouillon <corrigé>'
     post update_path, answers: { list.id.to_s => %w[chat chien], note.id.to_s => corrected_note }
     assert last_response.redirect?
     assert_equal 2, count('answers')
-    assert_equal corrected_note, form.result_rows.first.fetch(:answers).fetch(note.id).answer_content
+    assert_equal corrected_note, form.takes.first.fetch(:answers).fetch(note.id).answer_content
   end
 
 
@@ -473,7 +473,7 @@ class ExerciseIntegrationTest < IntegrationTest
     Take.create(form.id, cat => 'kat', dog => 'hond')
     DB.query("UPDATE takes SET take_datetime = '2026-01-01 10:00:00'")
 
-    first_take, second_take = form.result_rows
+    first_take, second_take = form.takes
     assert_equal 2, count('takes')
     refute_nil second_take
     assert_equal %w[cat dog], first_take[:answers].values.map(&:answer_content)
@@ -482,10 +482,41 @@ class ExerciseIntegrationTest < IntegrationTest
     post "/exercises/#{form.id}/takes/#{second_take[:id]}/update", answers: { cat => 'katze', dog => 'hund' }
     assert last_response.redirect?
 
-    rows = form.result_rows.to_h { |row| [row[:id], row[:answers].values.map(&:answer_content)] }
+    rows = form.takes.to_h { |row| [row[:id], row[:answers].values.map(&:answer_content)] }
     assert_equal %w[cat dog], rows[first_take[:id]]
     assert_equal %w[katze hund], rows[second_take[:id]]
     assert_equal 4, count('answers')
+  end
+
+
+  def test_pages_only_load_the_requested_take_field_or_status
+    form = create_form('Filtres', 'Answering', %w[Ville Pays])
+    city, country = form.fields.map { |field| field.id.to_s }
+    Take.create(form.id, city => 'Berne', country => 'Suisse')
+    Take.create(form.id, city => 'Rome', country => 'Italie')
+    first_take, second_take = form.takes
+    create_form('Brouillon', 'Building', ['Question'])
+    create_form('Fermé', 'Closed', ['Question'])
+
+    found = Take.find(second_take[:id], form.id)
+    assert_equal second_take[:id], found[:id]
+    assert_equal %w[Rome Italie], found[:answers].values.map(&:answer_content)
+    assert_nil Take.find(second_take[:id] + 1000, form.id)
+
+    get "/exercises/#{form.id}/takes/#{first_take[:id]}"
+    assert_includes last_response.body, 'Berne'
+    refute_includes last_response.body, 'Rome'
+
+    get "/exercises/#{form.id}/results/fields/#{city}"
+    assert_includes last_response.body, 'Berne'
+    assert_includes last_response.body, 'Rome'
+    refute_includes last_response.body, 'Suisse'
+    assert_operator last_response.body.index('Berne'), :<, last_response.body.index('Rome')
+
+    get '/exercises/answering'
+    assert_includes last_response.body, 'Filtres'
+    refute_includes last_response.body, 'Brouillon'
+    refute_includes last_response.body, 'Fermé'
   end
 
 
@@ -493,14 +524,14 @@ class ExerciseIntegrationTest < IntegrationTest
     form = create_form('Exercice A', 'Answering', ['Question A'])
     other_form = create_form('Exercice B', 'Answering', ['Question B'])
     Take.create(other_form.id, other_form.fields.first.id.to_s => 'Réponse B')
-    other_take_id = other_form.result_rows.first[:id]
+    other_take_id = other_form.takes.first[:id]
 
     get "/exercises/#{form.id}/takes/#{other_take_id}"
     assert_equal 404, last_response.status
 
     post "/exercises/#{form.id}/takes/#{other_take_id}/update", answers: { form.fields.first.id.to_s => 'Piratée' }
     assert_equal 422, last_response.status
-    assert_equal ['Réponse B'], other_form.result_rows.first[:answers].values.map(&:answer_content)
+    assert_equal ['Réponse B'], other_form.takes.first[:answers].values.map(&:answer_content)
   end
 
 

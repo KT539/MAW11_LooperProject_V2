@@ -32,13 +32,13 @@ class ApplicationController < Sinatra::Base
     render_validation_error(env.fetch('sinatra.error'))
   end
 
-  # without a template, shows the 422 error page ; with one, shows that page again with the message above its form
-  def render_validation_error(error, template = nil)
-    return render_error_page(422, error.message) unless template
+  # without a form view, shows the 422 error page ; with one, shows that form again with the error message
+  def render_validation_error(error, form_view = nil)
+    return render_error_page(422, error.message) unless form_view
 
     @validation_message = error.message
     status 422
-    erb template
+    erb form_view
   end
 
   def render_error_page(status_code, message)

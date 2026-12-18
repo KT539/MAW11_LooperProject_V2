@@ -234,7 +234,7 @@ class AnswerTest < Minitest::Test
   end
 
   # used AI to understand how to create and use mock data
-  def test_result_rows_groups_one_take_into_one_row
+  def test_takes_groups_one_take_into_one_row
     date = Time.at(1_000)
     answers = [
       build_answer(10, 1, 5, date),
@@ -251,7 +251,7 @@ class AnswerTest < Minitest::Test
     end
   end
 
-  def test_result_rows_separates_takes
+  def test_takes_separates_takes
     first_date = Time.at(1_000)
     second_date = Time.at(2_000)
     answers = [
@@ -269,7 +269,7 @@ class AnswerTest < Minitest::Test
     end
   end
 
-  def test_result_rows_separates_takes_with_same_date
+  def test_takes_separates_takes_with_same_date
     date = Time.at(1_000)
     answers = [
       build_answer(10, 1, 5, date),
@@ -287,7 +287,7 @@ class AnswerTest < Minitest::Test
     end
   end
 
-  def test_result_rows_without_answers
+  def test_takes_without_answers
     Answer.stub(:all_for_form, []) do
       assert_equal [], Take.all_for_form(1)
     end

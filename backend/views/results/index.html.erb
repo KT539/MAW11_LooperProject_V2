@@ -24,10 +24,10 @@
       </tr>
       </thead>
       <tbody>
-      <% if @result_rows.empty? %>
+      <% if @takes.empty? %>
         <tr><td colspan="<%= @fields.length + 1 %>">No answers have been recorded for this exercise.</td></tr>
       <% end %>
-      <% @result_rows.each do |row| %>
+      <% @takes.each do |row| %>
         <tr>
           <th scope="row" class="take-date">
             <a href="/exercises/<%= h(@form_id) %>/takes/<%= h(row[:id]) %>">
