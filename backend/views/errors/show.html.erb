@@ -1,0 +1,12 @@
+<%# single error page : its texts come from ApplicationController::ERROR_PAGES %>
+<% @page = { header: 'heading error', title: "#{@status_code} #{@error_page[:title]}" } %>
+
+<main class="container">
+  <h1><%= @status_code %> <%= h(@error_page[:title]) %></h1>
+  <p class="error-message" role="alert"><%= h(@error_message) %></p>
+  <p><%= h(@error_page[:advice]) %></p>
+  <% if @back_path %>
+    <p><a href="<%= h(@back_path) %>">Go back</a></p>
+  <% end %>
+  <p><a href="/">Back to home</a></p>
+</main>

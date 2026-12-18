@@ -1,0 +1,41 @@
+<%
+  @page = {
+    header: 'heading results',
+    title: "Take answers — #{@form.name}",
+    prefix: 'Exercise: ',
+    label: @form.name,
+    href: "/exercises/#{@form_id}/results",
+    results_link: true
+  }
+%>
+
+<main class="container take-detail">
+  <h1>
+    <% if @take[:date] %>
+      <%= h(format_local_datetime(@take[:date])) %>
+    <% else %>
+      Date unavailable
+    <% end %>
+  </h1>
+
+  <% if @form.answering? %>
+    <p class="actions">
+      <a class="button"
+        href="/exercises/<%= h(@form_id) %>/takes/<%= h(@take[:id]) %>/edit">
+        Edit answers
+      </a>
+    </p>
+  <% end %>
+
+  <dl class="take-answers">
+    <% @fields.each do |field| %>
+      <% content = @take[:answers][field.id]&.detail_content %>
+      <dt><%= h(field.label) %></dt>
+      <% if content %>
+        <dd class="take-answer-content"><%= h(content) %></dd>
+      <% else %>
+        <dd><em>No answer</em></dd>
+      <% end %>
+    <% end %>
+  </dl>
+</main>

@@ -1,0 +1,52 @@
+<% @page = { header: 'heading results' } %>
+
+<main class="container">
+  <div class="row">
+    <% Form::STATUSES.each do |status| %>
+      <section class="column">
+        <h1><%= h(status) %></h1>
+        <table class="records">
+          <thead><tr><th>Title</th><th></th></tr></thead>
+          <tbody>
+          <% @forms_by_status.fetch(status, []).each do |form| %>
+            <tr>
+              <td>
+                <%= h(form.name) %>
+              </td>
+              <td>
+                <%# the available actions depend on the status of the exercise %>
+                <% if form.building? %>
+                  <% if form.fields_count > 0 %>
+                    <form action="/exercises/<%= h(form.id) %>/complete" method="post" class="inline-form">
+                      <button type="submit" class="icon-button" title="Open for answers" aria-label="Open <%= h(form.name) %> for answers">
+                        <i class="fa fa-comment" aria-hidden="true"></i>
+                      </button>
+                    </form>
+                  <% end %>
+                  <a class="icon-button" href="/exercises/<%= h(form.id) %>/fields" title="Edit exercise" aria-label="Edit exercise <%= h(form.name) %>"><i class="fa fa-edit" aria-hidden="true"></i></a>
+                <% else %>
+                  <a class="icon-button" href="/exercises/<%= h(form.id) %>/results" title="Show results" aria-label="Show results"><i class="fa fa-chart-bar" aria-hidden="true"></i></a>
+                <% end %>
+                <% if form.answering? %>
+                  <form action="/exercises/<%= h(form.id) %>/close" method="post" class="inline-form">
+                    <button type="submit" class="icon-button" title="Close exercise" aria-label="Close exercise <%= h(form.name) %>">
+                      <i class="fa fa-minus-circle" aria-hidden="true"></i>
+                    </button>
+                  </form>
+                <% else %>
+                  <%= erb :'shared/delete_confirmation', layout: false, locals: {
+                    action: "/exercises/#{form.id}/delete",
+                    dialog_id: "delete-exercise-#{form.id}",
+                    kind: 'exercise',
+                    name: form.name
+                  } %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+          </tbody>
+        </table>
+      </section>
+    <% end %>
+  </div>
+</main>

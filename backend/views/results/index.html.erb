@@ -1,0 +1,60 @@
+<%
+  @page = {
+    header: 'heading results',
+    title: "Results — #{@form.name}",
+    prefix: 'Exercise: ',
+    label: @form.name,
+    href: "/exercises/#{@form_id}/results"
+  }
+%>
+
+<main class="container results-container">
+  <% if @fields.empty? %>
+    <p>This exercise has no questions.</p>
+  <% else %>
+    <table class="results-matrix" aria-label="Exercise results">
+      <thead>
+      <tr>
+        <th scope="col">Take</th>
+        <% @fields.each do |field| %>
+          <th scope="col">
+            <a href="/exercises/<%= h(@form_id) %>/results/fields/<%= h(field.id) %>"><%= h(field.label) %></a>
+          </th>
+        <% end %>
+      </tr>
+      </thead>
+      <tbody>
+      <% if @takes.empty? %>
+        <tr><td colspan="<%= @fields.length + 1 %>">No answers have been recorded for this exercise.</td></tr>
+      <% end %>
+      <% @takes.each do |row| %>
+        <tr>
+          <th scope="row" class="take-date">
+            <a href="/exercises/<%= h(@form_id) %>/takes/<%= h(row[:id]) %>">
+              <%= h(format_local_datetime(row[:date])) %>
+            </a>
+          </th>
+          <% @fields.each do |field| %>
+            <% answer = row[:answers][field.id] %>
+            <td class="answer">
+              <% if !answer || answer.empty? %>
+                    <span class="answer-icon empty" role="img" aria-label="No answer" title="No answer">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </span>
+              <% elsif answer.long? %>
+                    <span class="answer-icon" role="img" aria-label="Long answer" title="Long answer">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l4 4L18 2M4 15l4 4L20 7" /></svg>
+                    </span>
+              <% else %>
+                    <span class="answer-icon" role="img" aria-label="Short answer" title="Short answer">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6" /></svg>
+                    </span>
+              <% end %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</main>

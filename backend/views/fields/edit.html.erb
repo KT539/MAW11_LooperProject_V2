@@ -1,0 +1,21 @@
+<%
+  @page = {
+    header: 'heading managing',
+    prefix: 'Exercise: ',
+    label: 'Back to fields',
+    href: "/exercises/#{@form_id}/fields"
+  }
+%>
+
+<main class="container">
+  <h1>Edit field</h1>
+  <%= erb :'shared/validation_message', layout: false %>
+
+  <form action="/exercises/<%= h(@form_id) %>/fields/<%= h(@field_id) %>/update" method="post" class="field-editor">
+    <%= erb :'fields/field_inputs', layout: false %>
+
+    <div class="actions">
+      <input type="submit" value="Save field" />
+    </div>
+  </form>
+</main>

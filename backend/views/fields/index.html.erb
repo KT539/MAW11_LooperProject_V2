@@ -1,0 +1,62 @@
+<%
+  @page = {
+    header: 'heading managing',
+    prefix: 'Exercise: ',
+    label: @form.name,
+    href: "/exercises/#{@form_id}/fields"
+  }
+%>
+
+<main class="container">
+  <div class="row">
+    <section class="column">
+      <h1>Fields</h1>
+      <table class="records">
+        <thead>
+        <tr>
+          <th>Label</th>
+          <th>Answer type</th>
+          <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <% @fields.each do |field| %>
+          <tr>
+            <td><%= h(field.label) %></td>
+            <td><%= h(Field::TYPE_LABELS[field.type]) %></td>
+            <td>
+              <a class="icon-button" href="/exercises/<%= h(@form_id) %>/fields/<%= h(field.id) %>/edit" title="Edit field" aria-label="Edit field <%= h(field.label) %>"><i class="fa fa-edit" aria-hidden="true"></i></a>
+              <%= erb :'shared/delete_confirmation', layout: false, locals: {
+                action: "/exercises/#{@form_id}/fields/#{field.id}/delete",
+                dialog_id: "delete-field-#{field.id}",
+                kind: 'question',
+                name: field.label
+              } %>
+            </td>
+          </tr>
+        <% end %>
+        </tbody>
+      </table>
+
+      <details>
+        <summary class="button"><i class="fa fa-comment" aria-hidden="true"></i> Complete and be ready for answers</summary>
+        <form action="/exercises/<%= h(@form_id) %>/complete" method="post">
+          <p>Are you sure? You will no longer be able to edit this exercise.</p>
+          <button type="submit">Confirm</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="column">
+      <h1>New field</h1>
+      <%= erb :'shared/validation_message', layout: false %>
+      <form action="/exercises/<%= h(@form_id) %>/fields" method="post" class="field-editor">
+        <%= erb :'fields/field_inputs', layout: false %>
+
+        <div class="actions">
+          <input type="submit" value="Create field" />
+        </div>
+      </form>
+    </section>
+  </div>
+</main>

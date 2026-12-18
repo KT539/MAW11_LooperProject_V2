@@ -1,0 +1,29 @@
+<%
+  @page = {
+    header: 'heading answering',
+    title: "Edit answers — #{@form.name}",
+    prefix: 'Exercise: ',
+    label: @form.name,
+    href: "/exercises/#{@form_id}/results"
+  }
+%>
+
+<main class="container">
+  <h1>Edit answers</h1>
+  <%= erb :'shared/validation_message', layout: false %>
+  <p>
+    <% if @take[:date] %>
+      Take from <%= h(format_local_datetime(@take[:date])) %>
+    <% end %>
+  </p>
+
+  <form action="/exercises/<%= h(@form_id) %>/takes/<%= h(@take[:id]) %>/update"
+        method="post" class="take-form">
+    <%= erb :'takes/answer_inputs', layout: false %>
+
+    <div class="actions">
+      <input type="submit" value="Save changes" />
+      <a href="/exercises/<%= h(@form_id) %>/takes/<%= h(@take[:id]) %>">Cancel</a>
+    </div>
+  </form>
+</main>

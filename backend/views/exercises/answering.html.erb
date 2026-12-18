@@ -1,0 +1,14 @@
+<% @page = { header: 'heading answering' } %>
+
+<main class="container">
+  <ul class="answering-list">
+    <% @answering_forms.each do |form| %>
+      <li class="row">
+        <div class="column card">
+          <div class="title"><%= h(form.name) %></div>
+          <a class="button" href="/exercises/<%= h(form.id) %>/takes/new">Take it</a>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+</main>

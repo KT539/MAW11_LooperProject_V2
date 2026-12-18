@@ -11,3 +11,9 @@ gem 'rackup',  '~> 2.3'
 group :development do
   gem 'rerun'
 end
+
+group :test do
+  gem 'minitest'
+  gem 'minitest-mock'
+  gem 'rack-test'
+end

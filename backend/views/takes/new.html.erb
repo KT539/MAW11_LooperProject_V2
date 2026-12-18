@@ -1,0 +1,23 @@
+<%
+  @page = {
+    header: 'heading answering',
+    title: "#{@form.name} — ExerciseLooper",
+    prefix: 'Exercise: ',
+    label: @form.name,
+    emphasis: true
+  }
+%>
+
+<main class="container">
+  <h1>Your take</h1>
+  <%= erb :'shared/validation_message', layout: false %>
+  <p>You can leave answers blank and come back to finish your take later.</p>
+
+  <form action="/exercises/<%= h(@form_id) %>/takes" method="post" class="take-form">
+    <%= erb :'takes/answer_inputs', layout: false %>
+
+    <div class="actions">
+      <input type="submit" value="Save" />
+    </div>
+  </form>
+</main>

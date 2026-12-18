@@ -1,0 +1,38 @@
+<%
+  @page = {
+    header: 'heading results field-results-header',
+    title: "Answers — #{@field.label}",
+    prefix: 'Exercise: ',
+    label: @form.name,
+    href: "/exercises/#{@form_id}/results",
+    results_link: true
+  }
+%>
+
+<main class="container field-results">
+  <h1><%= h(@field.label) %></h1>
+
+  <% if @answer_rows.empty? %>
+    <p>No answers have been recorded for this question.</p>
+  <% else %>
+    <table class="field-results-table" aria-label="Answers to this question">
+      <thead>
+        <tr>
+          <th scope="col">Take</th>
+          <th scope="col">Content</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @answer_rows.each do |row| %>
+          <% answer = row[:answer] %>
+          <tr>
+            <th scope="row">
+              <a href="/exercises/<%= h(@form_id) %>/takes/<%= h(row[:take_id]) %>"><%= h(format_local_datetime(row[:date])) %></a>
+            </th>
+            <td><%= h(answer.detail_content) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</main>
