@@ -1,4 +1,7 @@
-class ParentController < Sinatra::Base
+# common settings, error pages and lookups shared by every controller
+class ApplicationController < Sinatra::Base
+  VIEWS_FOLDER = File.expand_path('../views', __dir__)
+
   set :views, VIEWS_FOLDER
   set :static, false
   set :show_exceptions, false

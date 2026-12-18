@@ -78,10 +78,10 @@ bundle install
 
 ### 3.3. Initialisation MySQL
 
-Importer `docs/db/db_create.sql` dans MySQL. Par exemple, à partir du dossier racine :
+Importer `db/db_create.sql` dans MySQL. Par exemple, à partir du dossier racine :
 
 ```bash
-mysql -u root -p < docs/db/db_create.sql
+mysql -u root -p < db/db_create.sql
 ```
 
 **Attention :** le script exécute `DROP DATABASE IF EXISTS MAW11_Looper_RGK` puis recrée cette base. Il détruit donc toutes les données qui s'y trouvent. Ne jamais l'exécuter sur une base à préserver.
@@ -135,49 +135,51 @@ La prérelease 0.0.2 suit l'architecture suivante :
 ExerciseLooper/
 ├── backend/
 │   ├── config/
-│   │   ├── constants.rb          # Constantes et types de champs
-│   │   ├── database.rb           # Client MySQL partagé
-│   │   └── settings.rb           # Réglages Sinatra (fichier actuellement non utilisé)
-│   ├── controller/
-│   │   ├── parent_controller.rb  # Comportements communs et erreurs
-│   │   ├── pages_controller.rb   # Page d'accueil
-│   │   ├── forms_controller.rb   # Cycle de vie des exercices/réponses/résultats
-│   │   └── fields_controller.rb  # Gestion des champs
+│   │   └── database.rb               # Connexion MySQL par thread et middleware Rack
+│   ├── controllers/
+│   │   ├── application_controller.rb # Réglages communs, pages d'erreur, recherche d'exercices/champs
+│   │   ├── pages_controller.rb       # Page d'accueil
+│   │   ├── exercises_controller.rb   # Liste, création et statuts des exercices
+│   │   ├── fields_controller.rb      # Gestion des champs
+│   │   ├── takes_controller.rb       # Saisie, affichage et modification des tentatives
+│   │   └── results_controller.rb     # Résultats d'un exercice
 │   ├── helpers/
-│   │   └── view_helpers.rb       # Helper d'échappement (fichier actuellement non utilisé)
+│   │   └── view_helpers.rb           # Échappement HTML et format des dates
 │   ├── models/
 │   │   ├── form.rb
 │   │   ├── field.rb
+│   │   ├── take.rb
 │   │   ├── answer.rb
 │   │   └── validation_error.rb
-│   └── views/                   # Templates HTML/ERB
+│   └── views/                        # Vues ERB, rangées par ressource
+├── db/                               # Scripts SQL : création, migration, démonstration
 ├── docs/
-│   ├── data_models/             # Emplacement des modèles de données
-│   ├── db/db_create.sql         # Script de création de la base
-│   └── project_management/      # Documents de gestion de projet
-├── src/assets/                  # CSS, logo, images et polices
-├── tests/                       # Tests de validation de données
-├── config.ru                    # Point d'entrée Rack
-├── Gemfile                      # Dépendances
-└── README.md                    # Présentation et commandes rapides
+│   ├── data_models/                  # Modèles de données
+│   └── project_management/           # Documents de gestion de projet
+├── public/assets/                    # CSS, logo et polices
+├── test/                             # Tests unitaires et d'intégration (Minitest)
+├── config.ru                         # Point d'entrée Rack
+├── Gemfile                           # Dépendances
+└── README.md                         # Présentation et commandes rapides
 ```
-
-Les fichiers `settings.rb` et `view_helpers.rb` existent dans l'export, mais **ne sont pas explicitement chargés dans `config.ru`**. Ce sont des fichiers dépréciés hérités de versions précédentes du projet, qui seront à terme supprimés.
 
 ### 5.2. Point d'entrée et démarrage
 
-`config.ru` charge Bundler, dotenv, Sinatra, le connecteur MySQL, puis les constantes, la connexion, les modèles et les contrôleurs. Il installe les ressources statiques avec Rack et assemble les contrôleurs :
+`config.ru` charge Bundler, dotenv, Sinatra, le connecteur MySQL, puis la connexion, les modèles, les helpers et les contrôleurs. Il installe les ressources statiques avec Rack et assemble les contrôleurs :
 
 ```ruby
-use Rack::Static, urls: ['/assets'], root: File.expand_path('src', __dir__)
-use FormsController
+use Rack::Static, urls: ['/assets'], root: File.expand_path('public', __dir__)
+use DatabaseConnection
+use ExercisesController
+use TakesController
+use ResultsController
 use FieldsController
 run PagesController
 ```
 
-L'ordre de cette configuration est important : il détermine la chaîne de middleware/traitement Rack. Les routes de création et de gestion des exercices sont dans `FormsController`, les routes de modification des champs dans `FieldsController`, et la page d'accueil dans `PagesController`.
+L'ordre de cette configuration est important : il détermine la chaîne de middleware Rack. Une requête qui ne correspond à aucune route d'un contrôleur est transmise au suivant ; `PagesController`, en dernier, affiche la page 404 des adresses inconnues.
 
-`backend/config/database.rb` instancie un client global `DB = Mysql2::Client.new(...)`. Les modèles utilisent cette constante directement ; il n'existe pas de dépôt (`repository`) séparé ni de gestionnaire de connexions explicite dans le code fourni.
+`backend/config/database.rb` définit l'objet global `DB`, qui ouvre une connexion MySQL par thread du serveur, et le middleware `DatabaseConnection`, qui remplace avant chaque requête une connexion fermée par MySQL.
 
 ## 6. Modèles de données
 
@@ -187,7 +189,7 @@ L'ordre de cette configuration est important : il détermine la chaîne de middl
 
 ### 6.2. Script SQL de référence
 
-Le script SQL de création de la base se trouve dans `docs/db/db_create.sql`. Pour une base existante, `docs/db/add_list_input_lengths.sql` ajoute la colonne de longueur des cases en conservant les données. Les étapes figurent dans la section « Mettre à jour l'application » de la [documentation d'intégration](LooperProject_integration.md#mettre-à-jour-lapplication).
+Le script SQL de création de la base se trouve dans `db/db_create.sql`. Pour une base existante, `db/add_list_input_lengths.sql` ajoute la colonne de longueur des cases en conservant les données. Les étapes figurent dans la section « Mettre à jour l'application » de la [documentation d'intégration](LooperProject_integration.md#mettre-à-jour-lapplication).
 
 ## 7. Architecture MVC
 
@@ -205,12 +207,14 @@ Il s'agit d'une séparation pragmatique : les modèles contiennent à la fois de
 
 | Classe | Fichier | Responsabilités principales |
 |---|---|---|
-| `ParentController` | `parent_controller.rb` | Configuration commune de Sinatra, échappement HTML avec `h`, recherche d'exercices/champs, gestion des `ValidationError` |
+| `ApplicationController` | `application_controller.rb` | Configuration commune de Sinatra, pages d'erreur 404/422/500, recherche d'exercices/champs, gestion des `ValidationError` |
 | `PagesController` | `pages_controller.rb` | Accueil `/` |
-| `FormsController` | `forms_controller.rb` | Liste, création, suppression, changement de statut, soumission de réponses et résultats |
+| `ExercisesController` | `exercises_controller.rb` | Liste, création, publication, clôture et suppression des exercices |
 | `FieldsController` | `fields_controller.rb` | Affichage, ajout, édition et suppression des champs |
+| `TakesController` | `takes_controller.rb` | Saisie d'une tentative, affichage et modification d'une tentative |
+| `ResultsController` | `results_controller.rb` | Tableau des résultats et réponses à une question |
 
-`ParentController` hérite de `Sinatra::Base`, les trois autres contrôleurs héritent de `ParentController`. Les méthodes `find_form!` et `find_field!` vérifient les identifiants numériques et lèvent une réponse HTTP 404 si l'élément recherché est introuvable ; `find_field!` vérifie aussi l'appartenance du champ à l'exercice.
+`ApplicationController` hérite de `Sinatra::Base`, les autres contrôleurs héritent de `ApplicationController`. Les méthodes `find_form!` et `find_field!` vérifient les identifiants numériques et lèvent une réponse HTTP 404 si l'élément recherché est introuvable ; `find_field!` vérifie aussi l'appartenance du champ à l'exercice.
 
 Une erreur de validation renvoie un statut **HTTP 422** avec un message en anglais. Les formulaires de création et de modification réaffichent les valeurs saisies. Les routes utilisent principalement des redirections après les requêtes POST, suivant le modèle *Post/Redirect/Get*.
 
@@ -222,11 +226,15 @@ Représente un exercice. Principales méthodes : `Form.all`, `Form.find(id)`, `F
 
 **`Field` — `backend/models/field.rb`**
 
-Représente une question attachée à un exercice. Méthodes principales : `Field.all_for_form(form_id)`, `Field.find(field_id, form_id)`, `Field.create(...)`, `Field.validate!(...)`, `update(...)`, `delete`. Le label est obligatoire, limité à 50 caractères et le type doit faire partie de `FIELD_TYPES`.
+Représente une question attachée à un exercice. Méthodes principales : `Field.all_for_form(form_id)`, `Field.find(field_id, form_id)`, `Field.create(...)`, `Field.validate!(...)`, `update(...)`, `delete`. Le label est obligatoire, limité à 50 caractères et le type doit faire partie de `Field::TYPES`.
+
+**`Take` — `backend/models/take.rb`**
+
+Représente une tentative, c'est-à-dire une soumission complète d'un exercice. Méthodes principales : `Take.all_for_form(form_id)` (une ligne par tentative, avec ses réponses), `Take.create(form_id, values)` et `Take.update(form_id, take_id, values)`. La création et la modification s'exécutent dans une transaction ; la modification verrouille l'exercice pour qu'il ne puisse pas être clôturé pendant l'enregistrement.
 
 **`Answer` — `backend/models/answer.rb`**
 
-Représente une réponse à un champ. Méthodes principales : `Answer.all_for_form(form_id)`, `Answer.create_for_form(form_id, values)`, `Answer.update_take(form_id, take_id, values)`, `Answer.result_rows_for_form(form_id)`, `empty?`, `long?`. La création traite l'ensemble des champs d'un exercice, refuse les identifiants de questions étrangers à celui-ci et limite chaque réponse à 2 000 caractères. Pour les listes, les 2 000 caractères incluent les repères et les séparateurs enregistrés en base. Le tableau de résultats compte uniquement le contenu saisi pour distinguer une réponse courte (jusqu'à 100 caractères) d'une réponse longue. Une liste sans contenu saisi apparaît comme vide. `ValidationError` est une exception métier dédiée aux erreurs de validation.
+Représente une réponse à un champ. Méthodes principales : `Answer.all_for_form(form_id)`, `Answer.validated_rows(fields, values)`, `Answer.save_all(take_id, rows)`, `empty?`, `long?`, `list_values(input_count)`. La création traite l'ensemble des champs d'un exercice, refuse les identifiants de questions étrangers à celui-ci et limite chaque réponse à 2 000 caractères. Pour les listes, les 2 000 caractères incluent les repères et les séparateurs enregistrés en base. Le tableau de résultats compte uniquement le contenu saisi pour distinguer une réponse courte (jusqu'à 100 caractères) d'une réponse longue. Une liste sans contenu saisi apparaît comme vide. `ValidationError` est une exception métier dédiée aux erreurs de validation.
 
 Pour une réponse de type liste, `answers.answer_content` stocke le texte au format `a) Hello / b) World`. La colonne `list_input_lengths` contient une longueur en caractères Unicode par case, séparée par des virgules. Par exemple, `5,5` correspond à deux cases de cinq caractères. Ces longueurs permettent de restituer chaque réponse dans la bonne case quand elle contient un texte comme ` / b) `. Les réponses enregistrées avant cette modification se relisent avec le découpage historique. Si le texte ancien est ambigu, son découpage d'origine ne peut pas être retrouvé automatiquement.
 
@@ -320,7 +328,7 @@ Les tests vérifient également certains comportements des modèles, comme la co
 
 En complément des tests unitaires, des tests d'intégration vérifient le fonctionnement de l'application dans son ensemble : requête HTTP, route Sinatra, modèle, base de données MySQL et rendu de la vue. Ils utilisent Minitest avec la gem rack-test, qui envoie des requêtes directement à l'application (chargée depuis `config.ru`) sans démarrer de serveur.
 
-Ces tests s'exécutent sur une base de données dédiée, distincte de la base de développement. Son nom est celui de `DB_DATABASE` suivi de `_test` (par exemple `MAW11_Looper_RGK_test`). Elle est recréée automatiquement à chaque lancement à partir de `docs/db/db_create.sql`, et ses tables sont vidées avant chaque test. Par sécurité, les tests refusent de s'exécuter si le nom de la base ne se termine pas par `_test`. L'utilisateur MySQL défini dans le fichier `.env` doit donc avoir le droit de créer et de supprimer des bases de données.
+Ces tests s'exécutent sur une base de données dédiée, distincte de la base de développement. Son nom est celui de `DB_DATABASE` suivi de `_test` (par exemple `MAW11_Looper_RGK_test`). Elle est recréée automatiquement à chaque lancement à partir de `db/db_create.sql`, et ses tables sont vidées avant chaque test. Par sécurité, les tests refusent de s'exécuter si le nom de la base ne se termine pas par `_test`. L'utilisateur MySQL défini dans le fichier `.env` doit donc avoir le droit de créer et de supprimer des bases de données.
 
 Les tests couvrent les scénarios principaux suivants :
 
@@ -341,14 +349,14 @@ Les tests couvrent les scénarios principaux suivants :
 Les tests peuvent être exécutés avec les commandes suivantes depuis la racine du projet :
 
 ```
-bundle exec ruby -Itest tests/form_tests.rb
+bundle exec ruby -Itest test/form_test.rb
 ```  
 ```
-bundle exec ruby -Itest tests/field_tests.rb
+bundle exec ruby -Itest test/field_test.rb
 ```  
 ```
-bundle exec ruby -Itest tests/answer_tests.rb
+bundle exec ruby -Itest test/answer_test.rb
 ```
 ```
-bundle exec ruby -Itest tests/integration_tests.rb
+bundle exec ruby -Itest test/integration_test.rb
 ```

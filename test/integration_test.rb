@@ -58,7 +58,7 @@ class ExerciseIntegrationTest < IntegrationTest
   def test_results_pages_display_answers
     form = create_form('Histoire', 'Answering', ['Année de la bataille de Marignan'])
     field = form.fields.first
-    Answer.create_for_form(form.id, field.id.to_s => '1515')
+    Take.create(form.id, field.id.to_s => '1515')
 
     take_id = form.result_rows.first[:id]
     take_path = "/exercises/#{form.id}/takes/#{take_id}"
@@ -449,7 +449,7 @@ class ExerciseIntegrationTest < IntegrationTest
   def test_deleting_exercise_deletes_fields_and_answers
     form = create_form('À supprimer', 'Answering', ['Question 1', 'Question 2'])
     field_ids = form.fields.map { |field| field.id.to_s }
-    Answer.create_for_form(form.id, field_ids.to_h { |id| [id, 'Réponse'] })
+    Take.create(form.id, field_ids.to_h { |id| [id, 'Réponse'] })
     form.update_status('Closed')
 
     kept_form = create_form('À garder', 'Building', ['Question gardée'])
@@ -469,8 +469,8 @@ class ExerciseIntegrationTest < IntegrationTest
   def test_takes_with_same_date_stay_separate
     form = create_form('Vocabulaire', 'Answering', ['Chat', 'Chien'])
     cat, dog = form.fields.map { |field| field.id.to_s }
-    Answer.create_for_form(form.id, cat => 'cat', dog => 'dog')
-    Answer.create_for_form(form.id, cat => 'kat', dog => 'hond')
+    Take.create(form.id, cat => 'cat', dog => 'dog')
+    Take.create(form.id, cat => 'kat', dog => 'hond')
     DB.query("UPDATE takes SET take_datetime = '2026-01-01 10:00:00'")
 
     first_take, second_take = form.result_rows
@@ -492,7 +492,7 @@ class ExerciseIntegrationTest < IntegrationTest
   def test_take_of_another_exercise_cannot_be_edited
     form = create_form('Exercice A', 'Answering', ['Question A'])
     other_form = create_form('Exercice B', 'Answering', ['Question B'])
-    Answer.create_for_form(other_form.id, other_form.fields.first.id.to_s => 'Réponse B')
+    Take.create(other_form.id, other_form.fields.first.id.to_s => 'Réponse B')
     other_take_id = other_form.result_rows.first[:id]
 
     get "/exercises/#{form.id}/takes/#{other_take_id}"

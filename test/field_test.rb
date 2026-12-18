@@ -1,4 +1,4 @@
-require_relative 'tests_helper'
+require_relative 'test_helper'
 
 class FieldTest < Minitest::Test
 
@@ -29,7 +29,7 @@ class FieldTest < Minitest::Test
   end
 
   def test_all_valid_types
-    FIELD_TYPES.each do |type|
+    Field::TYPES.each do |type|
       assert_equal ['Question', type], Field.validate!('Question', type)
     end
   end
