@@ -2,13 +2,12 @@
 class Take
   # 1 take = 1 row, in chronological order, with all answers tied to each question
   def self.all_for_form(form_id)
-    Answer.all_for_form(form_id).group_by(&:take_id).map do |take_id, answers|
-      {
-        id: take_id,
-        date: answers.first.take_datetime,
-        answers: answers.to_h { |answer| [answer.field_id, answer] }
-      }
-    end
+    rows_from(Answer.all_for_form(form_id))
+  end
+
+  # one take of the exercise, or nil if it doesn't exist or belongs to another exercise
+  def self.find(form_id, take_id)
+    rows_from(Answer.all_for_form(form_id, take_id: take_id)).first
   end
 
   def self.create(form_id, values)
@@ -49,5 +48,16 @@ class Take
       raise
     end
   end
-  private_class_method :transaction
+
+  # groups answers by take, keeping the chronological order of the query
+  def self.rows_from(answers)
+    answers.group_by(&:take_id).map do |take_id, take_answers|
+      {
+        id: take_id,
+        date: take_answers.first.take_datetime,
+        answers: take_answers.to_h { |answer| [answer.field_id, answer] }
+      }
+    end
+  end
+  private_class_method :transaction, :rows_from
 end

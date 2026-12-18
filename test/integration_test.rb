@@ -489,6 +489,37 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  def test_pages_only_load_the_requested_take_field_or_status
+    form = create_form('Filtres', 'Answering', %w[Ville Pays])
+    city, country = form.fields.map { |field| field.id.to_s }
+    Take.create(form.id, city => 'Berne', country => 'Suisse')
+    Take.create(form.id, city => 'Rome', country => 'Italie')
+    first_take, second_take = form.result_rows
+    create_form('Brouillon', 'Building', ['Question'])
+    create_form('Fermé', 'Closed', ['Question'])
+
+    found = Take.find(form.id, second_take[:id])
+    assert_equal second_take[:id], found[:id]
+    assert_equal %w[Rome Italie], found[:answers].values.map(&:answer_content)
+    assert_nil Take.find(form.id, second_take[:id] + 1000)
+
+    get "/exercises/#{form.id}/takes/#{first_take[:id]}"
+    assert_includes last_response.body, 'Berne'
+    refute_includes last_response.body, 'Rome'
+
+    get "/exercises/#{form.id}/results/fields/#{city}"
+    assert_includes last_response.body, 'Berne'
+    assert_includes last_response.body, 'Rome'
+    refute_includes last_response.body, 'Suisse'
+    assert_operator last_response.body.index('Berne'), :<, last_response.body.index('Rome')
+
+    get '/exercises/answering'
+    assert_includes last_response.body, 'Filtres'
+    refute_includes last_response.body, 'Brouillon'
+    refute_includes last_response.body, 'Fermé'
+  end
+
+
   def test_take_of_another_exercise_cannot_be_edited
     form = create_form('Exercice A', 'Answering', ['Question A'])
     other_form = create_form('Exercice B', 'Answering', ['Question B'])

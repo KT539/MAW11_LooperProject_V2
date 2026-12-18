@@ -10,7 +10,7 @@ class ExercisesController < ApplicationController
   end
 
   get '/exercises/answering' do
-    @answering_forms = Form.all.select { |form| form.answering? }
+    @answering_forms = Form.with_status('Answering')
     erb :'exercises/answering.html'
   end
 

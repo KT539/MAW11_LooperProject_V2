@@ -25,6 +25,11 @@ class Form
     rows.map { |row| Form.new(row) }
   end
 
+  def self.with_status(status)
+    rows = DB.prepare("#{SELECT_SQL} WHERE forms.status = ? ORDER BY forms.id").execute(status)
+    rows.map { |row| Form.new(row) }
+  end
+
   def self.find(form_id)
     row = DB.prepare("#{SELECT_SQL} WHERE forms.id = ?").execute(form_id).first
     row ? Form.new(row) : nil

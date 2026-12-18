@@ -43,15 +43,27 @@ class Answer
     @status = list_status(attributes.fetch('nb_input')) if attributes['field_type'] == 'single_line_list'
   end
 
-  def self.all_for_form(form_id)
-    rows = DB.prepare(<<~SQL).execute(form_id)
+  # answers of an exercise ; take_id and field_id narrow them down to one take or one field
+  def self.all_for_form(form_id, take_id: nil, field_id: nil)
+    conditions = ['takes.form_id = ?']
+    values = [form_id]
+    if take_id
+      conditions << 'takes.id = ?'
+      values << take_id
+    end
+    if field_id
+      conditions << 'answers.field_id = ?'
+      values << field_id
+    end
+
+    rows = DB.prepare(<<~SQL).execute(*values)
       SELECT answers.id, answers.field_id, answers.take_id, takes.take_datetime,
              answers.answer_content, answers.status, answers.nb_input,
              answers.list_input_lengths, fields.type AS field_type
       FROM answers
       INNER JOIN takes ON takes.id = answers.take_id
       INNER JOIN fields ON fields.id = answers.field_id
-      WHERE takes.form_id = ?
+      WHERE #{conditions.join(' AND ')}
       ORDER BY takes.take_datetime, takes.id, answers.field_id
     SQL
     rows.map { |row| Answer.new(row) }
