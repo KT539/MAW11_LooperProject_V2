@@ -1,19 +1,20 @@
-# takes of an exercise : answering it, then showing or editing one take
 class TakesController < ApplicationController
   TAKE_NOT_FOUND_MESSAGE = 'Take not found.'.freeze
   CLOSED_EDIT_MESSAGE = 'This exercise is closed for editing.'.freeze
   CLOSED_SUBMISSION_MESSAGE = 'This exercise is closed for submissions.'.freeze
 
-  # Conserve les liens présents dans les onglets ouverts avant le renommage.
+  # old address of the answer form, kept so that links saved before the renaming still work
   get '/exercises/:form_id/input' do
     redirect "/exercises/#{params[:form_id]}/takes/new", 301
   end
 
+  # form to answer the exercise
   get '/exercises/:form_id/takes/new' do
     form = find_form_with_status!('Answering', message: CLOSED_SUBMISSION_MESSAGE)
     render_take_form(form)
   end
 
+  # saves a new take ; when invalid, shows the form again with the submitted values
   post '/exercises/:form_id/takes' do
     form = find_form_with_status!('Answering', message: CLOSED_SUBMISSION_MESSAGE)
 
@@ -24,11 +25,13 @@ class TakesController < ApplicationController
     render_take_form(form, values: values, error: error)
   end
 
+  # form to edit a take, filled with its answers
   get '/exercises/:form_id/takes/:take_id/edit' do
     form = find_form_with_status!('Answering', message: CLOSED_EDIT_MESSAGE)
     render_take_form(form, take: find_take!(form))
   end
 
+  # saves the edited take ; when invalid, shows the form again with the submitted values
   post '/exercises/:form_id/takes/:take_id/update' do
     form = find_form_with_status!('Answering', message: CLOSED_EDIT_MESSAGE)
     take_id = id_param!(:take_id, TAKE_NOT_FOUND_MESSAGE)
@@ -44,6 +47,7 @@ class TakesController < ApplicationController
     render_take_form(current_form, take: take, values: values, error: error)
   end
 
+  # answers of one take
   get '/exercises/:form_id/takes/:take_id' do
     @form = find_form_with_status!('Answering', 'Closed')
     @take = find_take!(@form)
@@ -54,16 +58,19 @@ class TakesController < ApplicationController
 
   private
 
+  # returns the take of this exercise, or nil
   def find_take(form, take_id)
     Take.find(take_id, form.id)
   end
 
+  # returns the take given in the URL, or sends a 404 error if it doesn't exist or belongs to another exercise
   def find_take!(form)
     take = find_take(form, id_param!(:take_id, TAKE_NOT_FOUND_MESSAGE))
     halt 404, TAKE_NOT_FOUND_MESSAGE unless take
     take
   end
 
+  # shows the form to answer (without take) or to edit a take ; values are the submitted answers, shown again after an error
   def render_take_form(form, take: nil, values: nil, error: nil)
     @form = form
     @form_id = form.id

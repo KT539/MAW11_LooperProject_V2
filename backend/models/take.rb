@@ -1,4 +1,3 @@
-# a take is one submission of an exercise : it groups the answers given to each of its fields
 class Take
   # 1 take = 1 row, in chronological order, with all answers tied to each question
   def self.all_for_form(form_id)
@@ -10,6 +9,7 @@ class Take
     group_by_take(Answer.all_for_form(form_id, take_id: take_id)).first
   end
 
+  # validates the answers, then saves a new take and its answers in one transaction
   def self.create(form_id, values)
     rows = Answer.validate_rows!(Field.all_for_form(form_id), values)
 
@@ -19,6 +19,7 @@ class Take
     end
   end
 
+  # validates and saves the new answers of a take, in one transaction
   def self.update(form_id, take_id, values)
     transaction do
       # locks the exercise so it can't be closed while the take is being edited
@@ -38,6 +39,7 @@ class Take
     end
   end
 
+  # runs the block in a database transaction : everything is saved, or nothing is
   def self.transaction
     DB.query('START TRANSACTION')
     begin
