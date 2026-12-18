@@ -58,7 +58,7 @@ class Form
     Field.all_for_form(@id)
   end
 
-  def result_rows
+  def takes
     Take.all_for_form(@id)
   end
 
@@ -70,7 +70,7 @@ class Form
     @status == 'Answering'
   end
 
-  def complete
+  def publish
     raise ValidationError, 'Add at least one question before publishing the exercise.' if @fields_count.zero?
 
     update_status('Answering')

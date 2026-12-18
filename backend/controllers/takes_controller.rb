@@ -55,7 +55,7 @@ class TakesController < ApplicationController
   private
 
   def find_take(form, take_id)
-    Take.find(form.id, take_id)
+    Take.find(take_id, form.id)
   end
 
   def find_take!(form)

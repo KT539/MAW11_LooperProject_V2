@@ -70,11 +70,11 @@ class Answer
   end
 
   def self.validate_values!(fields, values)
-    validated_rows(fields, values).map { |field_id, content| [field_id, content] }
+    validate_rows!(fields, values).map { |field_id, content| [field_id, content] }
   end
 
   # returns one row per field : [field_id, content, nb_input, list_input_lengths], ready to be saved
-  def self.validated_rows(fields, values)
+  def self.validate_rows!(fields, values)
     raise ValidationError, 'Invalid answers.' unless values.is_a?(Hash)
 
     field_ids = fields.map { |field| field.id.to_s }

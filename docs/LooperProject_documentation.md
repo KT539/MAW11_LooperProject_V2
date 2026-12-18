@@ -222,7 +222,7 @@ Une erreur de validation renvoie un statut **HTTP 422** avec un message en angla
 
 **`Form` — `backend/models/form.rb`**
 
-Représente un exercice. Principales méthodes : `Form.all`, `Form.find(id)`, `Form.create(name)`, `fields`, `result_rows`, `building?`, `answering?`, `update_status(status)` et `delete`. Le modèle vérifie notamment que le titre n'est pas vide, ne dépasse pas 30 caractères et que le statut appartient à l'ensemble prévu.
+Représente un exercice. Principales méthodes : `Form.all`, `Form.find(id)`, `Form.create(name)`, `fields`, `takes`, `building?`, `answering?`, `publish`, `update_status(status)` et `delete`. Le modèle vérifie notamment que le titre n'est pas vide, ne dépasse pas 30 caractères et que le statut appartient à l'ensemble prévu.
 
 **`Field` — `backend/models/field.rb`**
 
@@ -230,11 +230,11 @@ Représente une question attachée à un exercice. Méthodes principales : `Fiel
 
 **`Take` — `backend/models/take.rb`**
 
-Représente une tentative, c'est-à-dire une soumission complète d'un exercice. Méthodes principales : `Take.all_for_form(form_id)` (une ligne par tentative, avec ses réponses), `Take.create(form_id, values)` et `Take.update(form_id, take_id, values)`. La création et la modification s'exécutent dans une transaction ; la modification verrouille l'exercice pour qu'il ne puisse pas être clôturé pendant l'enregistrement.
+Représente une tentative, c'est-à-dire une soumission complète d'un exercice. Méthodes principales : `Take.all_for_form(form_id)` (une ligne par tentative, avec ses réponses), `Take.find(take_id, form_id)`, `Take.create(form_id, values)` et `Take.update(form_id, take_id, values)`. La création et la modification s'exécutent dans une transaction ; la modification verrouille l'exercice pour qu'il ne puisse pas être clôturé pendant l'enregistrement.
 
 **`Answer` — `backend/models/answer.rb`**
 
-Représente une réponse à un champ. Méthodes principales : `Answer.all_for_form(form_id)`, `Answer.validated_rows(fields, values)`, `Answer.save_all(take_id, rows)`, `empty?`, `long?`, `list_values(input_count)`. La création traite l'ensemble des champs d'un exercice, refuse les identifiants de questions étrangers à celui-ci et limite chaque réponse à 2 000 caractères. Pour les listes, les 2 000 caractères incluent les repères et les séparateurs enregistrés en base. Le tableau de résultats compte uniquement le contenu saisi pour distinguer une réponse courte (jusqu'à 100 caractères) d'une réponse longue. Une liste sans contenu saisi apparaît comme vide. `ValidationError` est une exception métier dédiée aux erreurs de validation.
+Représente une réponse à un champ. Méthodes principales : `Answer.all_for_form(form_id)`, `Answer.validate_rows!(fields, values)`, `Answer.save_all(take_id, rows)`, `empty?`, `long?`, `list_values(input_count)`. La création traite l'ensemble des champs d'un exercice, refuse les identifiants de questions étrangers à celui-ci et limite chaque réponse à 2 000 caractères. Pour les listes, les 2 000 caractères incluent les repères et les séparateurs enregistrés en base. Le tableau de résultats compte uniquement le contenu saisi pour distinguer une réponse courte (jusqu'à 100 caractères) d'une réponse longue. Une liste sans contenu saisi apparaît comme vide. `ValidationError` est une exception métier dédiée aux erreurs de validation.
 
 Pour une réponse de type liste, `answers.answer_content` stocke le texte au format `a) Hello / b) World`. La colonne `list_input_lengths` contient une longueur en caractères Unicode par case, séparée par des virgules. Par exemple, `5,5` correspond à deux cases de cinq caractères. Ces longueurs permettent de restituer chaque réponse dans la bonne case quand elle contient un texte comme ` / b) `. Les réponses enregistrées avant cette modification se relisent avec le découpage historique. Si le texte ancien est ambigu, son découpage d'origine ne peut pas être retrouvé automatiquement.
 
@@ -252,7 +252,7 @@ Les vues se trouvent dans `backend/views/` et partagent le gabarit `layout.erb`.
 | `errors/` | Pages d'erreur 404, 422 et 500 |
 | `shared/` | Fragments réutilisés pour les confirmations de suppression et les messages de validation |
 
-Les contrôleurs transmettent leurs données aux templates à l'aide de **variables d'instance Ruby**, par exemple `@form`, `@fields` ou `@result_rows`. ERB interprète les expressions `<%= ... %>` et les insère dans le HTML. La méthode `h(...)` échappe les valeurs destinées au HTML. 
+Les contrôleurs transmettent leurs données aux templates à l'aide de **variables d'instance Ruby**, par exemple `@form`, `@fields` ou `@takes`. ERB interprète les expressions `<%= ... %>` et les insère dans le HTML. La méthode `h(...)` échappe les valeurs destinées au HTML. 
 
 ### 7.5. Flux général d'une requête
 

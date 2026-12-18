@@ -4,7 +4,7 @@ class ResultsController < ApplicationController
     @form = find_form_with_status!('Answering', 'Closed')
     @form_id = @form.id
     @fields = @form.fields
-    @result_rows = @form.result_rows
+    @takes = @form.takes
     erb :'results/index.html'
   end
 

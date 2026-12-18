@@ -25,7 +25,7 @@ class ExercisesController < ApplicationController
 
   post '/exercises/:form_id/complete' do
     form = find_form_with_status!('Building')
-    form.complete
+    form.publish
     redirect '/exercises'
   end
 

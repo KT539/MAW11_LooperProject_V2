@@ -2,16 +2,16 @@
 class Take
   # 1 take = 1 row, in chronological order, with all answers tied to each question
   def self.all_for_form(form_id)
-    rows_from(Answer.all_for_form(form_id))
+    group_by_take(Answer.all_for_form(form_id))
   end
 
   # one take of the exercise, or nil if it doesn't exist or belongs to another exercise
-  def self.find(form_id, take_id)
-    rows_from(Answer.all_for_form(form_id, take_id: take_id)).first
+  def self.find(take_id, form_id)
+    group_by_take(Answer.all_for_form(form_id, take_id: take_id)).first
   end
 
   def self.create(form_id, values)
-    rows = Answer.validated_rows(Field.all_for_form(form_id), values)
+    rows = Answer.validate_rows!(Field.all_for_form(form_id), values)
 
     transaction do
       DB.prepare('INSERT INTO takes (take_datetime, form_id) VALUES (?, ?)').execute(Time.now, form_id)
@@ -30,7 +30,7 @@ class Take
       take_row = DB.prepare('SELECT id FROM takes WHERE id = ? AND form_id = ?').execute(take_id, form_id).first
       raise ValidationError, 'Take not found.' unless take_row
 
-      rows = Answer.validated_rows(Field.all_for_form(form_id), values)
+      rows = Answer.validate_rows!(Field.all_for_form(form_id), values)
 
       # the date of the take becomes the date of its last edition
       DB.prepare('UPDATE takes SET take_datetime = ? WHERE id = ?').execute(Time.now, take_row['id'])
@@ -50,7 +50,7 @@ class Take
   end
 
   # groups answers by take, keeping the chronological order of the query
-  def self.rows_from(answers)
+  def self.group_by_take(answers)
     answers.group_by(&:take_id).map do |take_id, take_answers|
       {
         id: take_id,
@@ -59,5 +59,5 @@ class Take
       }
     end
   end
-  private_class_method :transaction, :rows_from
+  private_class_method :transaction, :group_by_take
 end
