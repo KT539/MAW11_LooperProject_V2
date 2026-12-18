@@ -112,7 +112,8 @@ Le détail des tests figure dans la [documentation technique](docs/LooperProject
 │   └── views/               # Vues ERB, rangées par ressource
 ├── db/                      # Scripts SQL (création, migration, démonstration)
 ├── docs/
-│   ├── data_models/         # Documents de modélisation
+│   ├── architecture/        # Schéma de l'architecture
+│   ├── data_models/         # MCD et MLD
 │   └── project_management/  # Documents de gestion de projet
 ├── public/
 │   └── assets/              # CSS, images et polices

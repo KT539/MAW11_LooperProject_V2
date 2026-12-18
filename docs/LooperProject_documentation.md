@@ -156,7 +156,8 @@ ExerciseLooper/
 │   └── views/                        # Vues ERB, rangées par ressource
 ├── db/                               # Scripts SQL : création, migration, démonstration
 ├── docs/
-│   ├── data_models/                  # Modèles de données
+│   ├── architecture/                 # Schéma de l'architecture (draw.io et PNG)
+│   ├── data_models/                  # MCD et MLD (draw.io et PNG)
 │   └── project_management/           # Documents de gestion de projet
 ├── public/assets/                    # CSS, logo et polices
 ├── test/                             # Tests unitaires et d'intégration (Minitest)
@@ -183,13 +184,29 @@ L'ordre de cette configuration est important : il détermine la chaîne de middl
 
 `backend/config/database.rb` définit l'objet global `DB`, qui ouvre une connexion MySQL par thread du serveur, et le middleware `DatabaseConnection`, qui remplace avant chaque requête une connexion fermée par MySQL.
 
+### 5.3. Schéma de l'architecture en couches
+
+Le schéma suivant montre le trajet d'une requête, du navigateur jusqu'à la base de données, ainsi que les éléments annexes (ressources statiques, vues, configuration, scripts SQL et tests). La source modifiable se trouve dans `docs/architecture/LooperProject_Architecture.drawio`.
+
+![Architecture en couches](architecture/LooperProject_Architecture.drawio.png)
+
 ## 6. Modèles de données
 
-### 6.1. Schéma de données (généré avec Mermaid)
+Les sources modifiables des deux schémas se trouvent dans `docs/data_models/` (fichiers `.drawio`, à ouvrir avec draw.io).
 
-![Schéma de données](data_models/Mermaid_MLD.png)
+### 6.1. Modèle conceptuel de données (MCD)
 
-### 6.2. Script SQL de référence
+Le MCD décrit les entités manipulées par l'application (exercice, question, tentative, réponse) et leurs associations, indépendamment de la base de données.
+
+![Modèle conceptuel de données](data_models/LooperProject_MCD.drawio.png)
+
+### 6.2. Modèle logique de données (MLD)
+
+Le MLD décrit les tables MySQL, leurs colonnes, leurs types et leurs contraintes, tels que créés par `db/db_create.sql`.
+
+![Modèle logique de données](data_models/LooperProject_MLD.drawio.png)
+
+### 6.3. Script SQL de référence
 
 Le script SQL de création de la base se trouve dans `db/db_create.sql`. Pour une base existante, `db/add_list_input_lengths.sql` ajoute la colonne de longueur des cases en conservant les données. Les étapes figurent dans la section « Mettre à jour l'application » de la [documentation d'intégration](LooperProject_integration.md#mettre-à-jour-lapplication).
 
