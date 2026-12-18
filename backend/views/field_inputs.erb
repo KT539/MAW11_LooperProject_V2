@@ -1,0 +1,23 @@
+<%# inputs of a field, shared by the field creation and the field edition forms %>
+<div class="field">
+  <label for="field_label">Label</label>
+  <input type="text" name="field[label]" id="field_label" value="<%= h(@field_values[:label]) %>" maxlength="<%= Field::MAX_LABEL_LENGTH %>" required />
+</div>
+
+<div class="field">
+  <label for="field_value_kind">Value kind</label>
+  <select name="field[value_kind]" id="field_value_kind">
+    <% FIELD_TYPES.each do |kind| %>
+      <option<%= ' selected="selected"' if kind == @field_values[:type] %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option>
+    <% end %>
+  </select>
+</div>
+
+<div class="field field-list-size">
+  <label for="field_nb_input">Number of inputs (List of single lines)</label>
+  <select name="field[nb_input]" id="field_nb_input">
+    <% (1..Field::MAX_LIST_INPUTS).each do |count| %>
+      <option value="<%= count %>"<%= ' selected="selected"' if count.to_s == @field_values[:nb_input].to_s %>><%= count %></option>
+    <% end %>
+  </select>
+</div>

@@ -1,4 +1,8 @@
 class FormsController < ParentController
+  ATTEMPT_NOT_FOUND_MESSAGE = 'Tentative introuvable.'.freeze
+  CLOSED_EDIT_MESSAGE = 'Modification indisponible : exercice clôturé.'.freeze
+  UNAVAILABLE_MESSAGE = 'Exercice indisponible pour les réponses.'.freeze
+
   get '/exercises' do
     @forms_by_status = Form.all.group_by { |form| form.status }
     erb :'exercises.html'
@@ -19,12 +23,12 @@ class FormsController < ParentController
   end
 
   get '/exercises/:form_id/fulfillments/new' do
-    form = find_form_with_status!('Answering', message: 'Exercice indisponible pour les réponses.')
+    form = find_form_with_status!('Answering', message: UNAVAILABLE_MESSAGE)
     render_answer_form(form)
   end
 
   post '/exercises/:form_id/fulfillments' do
-    form = find_form_with_status!('Answering', message: 'Exercice indisponible pour les réponses.')
+    form = find_form_with_status!('Answering', message: UNAVAILABLE_MESSAGE)
 
     values = params['answers'] || {}
     Answer.create_for_form(form.id, values)
@@ -53,24 +57,13 @@ class FormsController < ParentController
   end
 
   get '/exercises/:form_id/results/:attempt_id/edit' do
-    @form = find_form!
-    halt 404, 'Modification indisponible : exercice clôturé.' unless @form.answering?
-
-    attempt_id = params[:attempt_id].to_s
-    halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
-
-    attempt = find_attempt(@form, attempt_id)
-    halt 404, 'Tentative introuvable.' unless attempt
-
-    render_answer_form(@form, attempt: attempt)
+    form = find_form_with_status!('Answering', message: CLOSED_EDIT_MESSAGE)
+    render_answer_form(form, attempt: find_attempt!(form))
   end
 
   post '/exercises/:form_id/results/:attempt_id/edit' do
-    form = find_form!
-    halt 404, 'Modification indisponible : exercice clôturé.' unless form.answering?
-
-    attempt_id = params[:attempt_id].to_s
-    halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
+    form = find_form_with_status!('Answering', message: CLOSED_EDIT_MESSAGE)
+    attempt_id = id_param!(:attempt_id, ATTEMPT_NOT_FOUND_MESSAGE)
 
     values = params['answers'] || {}
     Answer.update_attempt(form.id, attempt_id, values)
@@ -85,12 +78,7 @@ class FormsController < ParentController
 
   get '/exercises/:form_id/results/:attempt_id' do
     @form = find_form_with_status!('Answering', 'Closed')
-    attempt_id = params[:attempt_id].to_s
-    halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
-
-    @attempt = find_attempt(@form, attempt_id)
-    halt 404, 'Tentative introuvable.' unless @attempt
-
+    @attempt = find_attempt!(@form)
     @form_id = @form.id
     @fields = @form.fields
     erb :'attempt_results.html'
@@ -129,6 +117,12 @@ class FormsController < ParentController
     form.result_rows.find { |row| row[:id].to_s == attempt_id }
   end
 
+  def find_attempt!(form)
+    attempt = find_attempt(form, id_param!(:attempt_id, ATTEMPT_NOT_FOUND_MESSAGE))
+    halt 404, ATTEMPT_NOT_FOUND_MESSAGE unless attempt
+    attempt
+  end
+
   def render_answer_form(form, attempt: nil, values: nil, error: nil)
     @form = form
     @form_id = form.id
@@ -152,7 +146,7 @@ class FormsController < ParentController
     if error.is_a?(Answer::ListLengthError)
       @list_errors = error.overflows.transform_values do |excess|
         characters = excess == 1 ? 'caractère' : 'caractères'
-        "Retirez #{excess} #{characters} de cette liste. La limite de 2 000 caractères inclut les repères et les séparateurs."
+        "La limite de caractères est fixée à #{Answer::MAX_CONTENT_LENGTH}. Retirez #{excess} #{characters} de cette liste."
       end
       status 422
     elsif error

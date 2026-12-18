@@ -10,6 +10,11 @@ class Answer
     end
   end
 
+  # letter shown before each input of a list, and stored before each of its lines : 'a)', 'b)', ... ; from Claude
+  def self.list_marker(index)
+    "#{('a'.ord + index).chr})"
+  end
+
   def self.list_text_limit(input_count)
     MAX_CONTENT_LENGTH - format_list([], input_count).length
   end
@@ -92,8 +97,7 @@ class Answer
 
   def self.format_list(lines, input_count)
     input_count.times.map do |index|
-      letter = ('a'.ord + index).chr
-      "#{letter}) #{lines[index]}"
+      "#{list_marker(index)} #{lines[index]}"
     end.join(' / ')
   end
   private_class_method :content_for, :format_list
@@ -118,7 +122,6 @@ class Answer
       DB.query('ROLLBACK')
       raise
     end
-    responses.length
   end
 
   # 1 take = 1 line, in chronological order, with all answers tied to each question
@@ -165,7 +168,6 @@ class Answer
       end
 
       DB.query('COMMIT')
-      responses.length
     rescue StandardError
       DB.query('ROLLBACK')
       raise
@@ -183,9 +185,9 @@ class Answer
   def list_values(input_count)
     content = @answer_content.to_s
     input_count.times.map do |index|
-      prefix = "#{('a'.ord + index).chr}) "
+      prefix = "#{Answer.list_marker(index)} "
       start = content.start_with?(prefix) ? prefix.length : 0
-      next_marker = " / #{('a'.ord + index + 1).chr}) "
+      next_marker = " / #{Answer.list_marker(index + 1)} "
       stop = index < input_count - 1 ? content.index(next_marker, start) : nil
       value = stop ? content[start...stop] : content[start..]
       content = stop ? content[(stop + 3)..] : ''
