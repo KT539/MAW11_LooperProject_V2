@@ -4,9 +4,11 @@ class Answer
   LIST_LABEL_LENGTH = "a) ".length # length of the marker and its space before each line of a list
   LIST_SEPARATOR = " / ".freeze
 
+  # raised when one or more lists are too long ; overflows gives the number of extra characters by field id
   class ListLengthError < ValidationError
     attr_reader :overflows
 
+    # overflows : { field_id => number of characters over the limit }
     def initialize(overflows)
       @overflows = overflows
       super("A list exceeds the #{MAX_CONTENT_LENGTH}-character limit.")
@@ -26,12 +28,14 @@ class Answer
     "#{('a'.ord + index).chr})"
   end
 
+  # number of characters left for the text of a list, once its markers and separators are counted
   def self.list_text_limit(input_count)
     MAX_CONTENT_LENGTH - format_list([], input_count).length
   end
 
   attr_reader :id, :field_id, :take_id, :take_datetime, :answer_content, :status
 
+  # attributes is a row of the database ; the status of a list is computed from its entered text only
   def initialize(attributes)
     @id = attributes['id']
     @field_id = attributes['field_id']
@@ -69,6 +73,7 @@ class Answer
     rows.map { |row| Answer.new(row) }
   end
 
+  # same validation as validate_rows!, but returns only [field_id, content] for each field
   def self.validate_values!(fields, values)
     validate_rows!(fields, values).map { |field_id, content| [field_id, content] }
   end
@@ -102,6 +107,7 @@ class Answer
     responses
   end
 
+  # returns the content to store, and the length of each input for a list (nil otherwise)
   def self.content_and_lengths_for(field, value)
     if field.single_line_list?
       lines = value.is_a?(Array) ? value : [value].compact
@@ -120,6 +126,7 @@ class Answer
     [value.to_s, nil]
   end
 
+  # builds the stored text of a list, e.g. 'a) first / b) second'
   def self.format_list(lines, input_count)
     input_count.times.map do |index|
       "#{list_marker(index)} #{lines[index]}"
@@ -142,14 +149,17 @@ class Answer
     end
   end
 
+  # true when nothing was entered
   def empty?
     @status == 'empty'
   end
 
+  # true when more than LONG_CONTENT_THRESHOLD characters were entered
   def long?
     @status == 'answered_long'
   end
 
+  # text of each input of a list ; old answers without stored lengths are split on their markers
   def list_values(input_count)
     content = @answer_content.to_s
     values = list_values_from_lengths(content, input_count)
@@ -166,6 +176,7 @@ class Answer
     end
   end
 
+  # content shown on the detail pages, or nil when there is no answer
   def detail_content
     return if empty? && @answer_content.to_s.match?(/\A[[:space:]]*\z/)
 
@@ -174,6 +185,7 @@ class Answer
 
   private
 
+  # cuts the stored text with the stored lengths ; returns nil if they don't match the content
   def list_values_from_lengths(content, input_count)
     return unless @list_input_lengths&.match?(/\A[0-9]+(?:,[0-9]+)*\z/)
 
@@ -191,6 +203,7 @@ class Answer
     end
   end
 
+  # status of a list, based on the text of its inputs without markers and separators
   def list_status(input_count)
     values = list_values(input_count)
     return 'empty' if values.all? { |value| value.match?(/\A[[:space:]]*\z/) }

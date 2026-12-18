@@ -11,6 +11,7 @@ class Field
 
   attr_reader :id, :label, :type, :form_id, :nb_input
 
+  # attributes is a row of the database
   def initialize(attributes)
     @id = attributes['id']
     @label = attributes['label']
@@ -19,11 +20,13 @@ class Field
     @nb_input = attributes.fetch('nb_input', 1)
   end
 
+  # fields of an exercise, in creation order
   def self.all_for_form(form_id)
     rows = DB.prepare("SELECT #{COLUMNS} FROM fields WHERE form_id = ? ORDER BY id").execute(form_id)
     rows.map { |row| Field.new(row) }
   end
 
+  # returns the field only if it belongs to this exercise, otherwise nil
   def self.find(field_id, form_id)
     row = DB.prepare("SELECT #{COLUMNS} FROM fields WHERE id = ? AND form_id = ?").execute(field_id, form_id).first
     row ? Field.new(row) : nil
@@ -52,6 +55,7 @@ class Field
     count
   end
 
+  # validates and saves a new field
   def self.create(label, type, form_id, nb_input = 1)
     label, type = validate!(label, type)
     nb_input = validate_input_count!(type, nb_input)
@@ -60,6 +64,7 @@ class Field
     Field.new('id' => DB.last_id, 'label' => label, 'type' => type, 'form_id' => form_id, 'nb_input' => nb_input)
   end
 
+  # validates and saves the new values of the field
   def update(label, type, nb_input = @nb_input)
     label, type = Field.validate!(label, type)
     nb_input = Field.validate_input_count!(type, nb_input)
@@ -70,10 +75,12 @@ class Field
     @type = type
   end
 
+  # true for a list of single lines, which has several inputs
   def single_line_list?
     @type == 'single_line_list'
   end
 
+  # its answers are deleted by the database (ON DELETE CASCADE)
   def delete
     DB.prepare('DELETE FROM fields WHERE id = ? AND form_id = ?').execute(@id, @form_id)
   end

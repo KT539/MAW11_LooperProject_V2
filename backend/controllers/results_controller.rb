@@ -1,5 +1,5 @@
-# results of an exercise : all its takes, or all the answers to one of its fields
 class ResultsController < ApplicationController
+  # table of all the takes of the exercise
   get '/exercises/:form_id/results' do
     @form = find_form_with_status!('Answering', 'Closed')
     @form_id = @form.id
@@ -8,6 +8,7 @@ class ResultsController < ApplicationController
     erb :'results/index.html'
   end
 
+  # all the answers given to one field
   get '/exercises/:form_id/results/fields/:field_id' do
     @form = find_form_with_status!('Answering', 'Closed')
     @field = find_field!(@form)

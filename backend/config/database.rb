@@ -53,6 +53,7 @@ class Database
     return false
   end
 
+  # opens a new connection with the settings of the .env file
   def connect
     Mysql2::Client.new(
       host: ENV.fetch('DB_HOST'),
@@ -63,12 +64,14 @@ class Database
   end
 end
 
-# Rack Middleware
+# Rack Middleware, from Claude
 class DatabaseConnection
+  # app is the next Rack application in the chain
   def initialize(app)
     @app = app
   end
 
+  # replaces a dead connection before each request, then passes the request on
   def call(env)
     DB.ensure_connected!
     @app.call(env)

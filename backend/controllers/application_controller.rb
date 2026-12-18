@@ -1,4 +1,3 @@
-# common settings, error pages and lookups shared by every controller
 class ApplicationController < Sinatra::Base
   VIEWS_FOLDER = File.expand_path('../views', __dir__)
 
@@ -41,6 +40,7 @@ class ApplicationController < Sinatra::Base
     erb form_view
   end
 
+  # shows the common error page, with the texts of ERROR_PAGES and a link back to the previous page
   def render_error_page(status_code, message)
     status status_code
     @status_code = status_code
@@ -65,6 +65,7 @@ class ApplicationController < Sinatra::Base
     id
   end
 
+  # returns the exercise given in the URL, or sends a 404 error if it doesn't exist
   def find_form!
     form = Form.find(id_param!(:form_id, 'Exercise not found.'))
     halt 404, 'Exercise not found.' unless form
@@ -78,6 +79,7 @@ class ApplicationController < Sinatra::Base
     form
   end
 
+  # returns the field given in the URL, or sends a 404 error if it doesn't exist or belongs to another exercise
   def find_field!(form)
     field = Field.find(id_param!(:field_id, 'Question not found.'), form.id)
     halt 404, 'Question not found.' unless field

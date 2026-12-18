@@ -132,7 +132,9 @@ bundle exec rackup -E production -o 0.0.0.0 -p 9292
 
 Depuis un autre ordinateur, ouvrir `http://<adresse-du-serveur>:9292`. Si la page d'accueil s'affiche, tout fonctionne. On arrête ensuite l'application avec `Ctrl+C`, puis on tape `exit` pour revenir au compte normal.
 
-### 7. Lancer l'application automatiquement (service systemd) (!from Claude!)
+### 7. Lancer l'application automatiquement (service systemd)
+
+> Section rédigée avec l'aide de Claude.
 
 Pour l'instant, l'application s'arrête dès qu'on ferme le terminal. On crée donc un **service** : c'est Debian qui s'occupe de la lancer au démarrage et de la relancer si elle plante.
 
@@ -179,7 +181,9 @@ Commandes utiles ensuite :
 
 Debian 13 n'active pas de pare-feu par défaut. Si un pare-feu `ufw` a été installé, il faut ouvrir le port avec `sudo ufw allow 9292/tcp`.
 
-## Installation sur Windows Server 2025 (!from Claude, based on the Debian integration doc!)
+## Installation sur Windows Server 2025
+
+> Section rédigée avec l'aide de Claude, à partir de la procédure Debian.
 
 Toutes les étapes se font avec un compte Administrateur. Quand une commande est donnée, elle se tape dans **PowerShell** (clic droit sur le menu Démarrer → « Terminal (administrateur) »).
 
@@ -295,26 +299,43 @@ Pour la lancer tout de suite sans redémarrer : clic droit sur la tâche → « 
 
 ## Mettre à jour l'application
 
-Quand une nouvelle version est publiée sur la branche `main`, on récupère le nouveau code, on met à jour les gems, puis on redémarre le site. **On ne relance jamais `db_create.sql`** : il effacerait tous les exercices et réponses.  
-Cette version ajoute une colonne à la table `answers`. Une fois le code récupéré et avant de redémarrer Looper, ouvrir une console MariaDB avec un compte autorisé à modifier le schéma. Sélectionner la base configurée dans `DB_DATABASE` et vérifier la présence de la colonne.
+Quand une nouvelle version est publiée sur la branche `main`, on récupère le nouveau code, on met à jour les gems, on applique les éventuelles migrations de la base, puis on redémarre le site. **On ne relance jamais `db_create.sql`** : il effacerait tous les exercices et réponses.
+
+### Migration de la base (passage à la version 1.0.0)
+
+Depuis la version 1.0.0, la table `answers` contient une colonne `list_input_lengths`. Une installation faite avec une version précédente doit l'ajouter une seule fois, après avoir récupéré le code et avant de redémarrer le site. Pour savoir si la colonne existe déjà, ouvrir une console MariaDB (voir les étapes ci-dessous) et taper :
 
 ```sql
 USE MAW11_Looper_RGK;
 SHOW COLUMNS FROM answers LIKE 'list_input_lengths';
 ```
 
-Si la vérification ne renvoie aucune ligne, exécuter `SOURCE db/add_list_input_lengths.sql;` dans la console ouverte depuis la racine du dépôt. La migration ajoute la colonne et conserve les réponses existantes.
+Si la commande renvoie une ligne, la base est déjà à jour. Si elle ne renvoie rien, exécuter le script de migration indiqué pour chaque système. Il ajoute la colonne et conserve les réponses existantes.
 
 ### Sur Debian :
 
-```bash
-sudo -u looper -H bash
-cd /opt/looper/app
-git pull
-bundle install
-exit
-sudo systemctl restart looper
-```
+1. Récupérer le code et mettre à jour les gems :
+
+   ```bash
+   sudo -u looper -H bash
+   cd /opt/looper/app
+   git pull
+   bundle install
+   exit
+   ```
+
+2. Si la migration est nécessaire, ouvrir la console avec `sudo mariadb`, faire la vérification ci-dessus, puis taper :
+
+   ```sql
+   SOURCE /opt/looper/app/db/add_list_input_lengths.sql;
+   EXIT;
+   ```
+
+3. Redémarrer le site :
+
+   ```bash
+   sudo systemctl restart looper
+   ```
 
 ### Sur Windows :
 
@@ -327,4 +348,11 @@ sudo systemctl restart looper
    bundle install
    ```
 
-3. Clic droit sur la tâche → « Exécuter ».
+3. Si la migration est nécessaire, ouvrir « MariaDB Client » avec le compte `root`, faire la vérification ci-dessus, puis taper :
+
+   ```sql
+   SOURCE C:/Looper/db/add_list_input_lengths.sql;
+   EXIT;
+   ```
+
+4. Clic droit sur la tâche → « Exécuter ».
