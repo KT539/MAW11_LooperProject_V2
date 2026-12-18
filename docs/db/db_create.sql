@@ -40,6 +40,7 @@ CREATE TABLE answers (
     id INT AUTO_INCREMENT PRIMARY KEY,
     answer_content VARCHAR(2000),
     nb_input INT NOT NULL DEFAULT 1,
+    list_input_lengths VARCHAR(49) DEFAULT NULL,
     status ENUM('empty', 'answered', 'answered_long')
         GENERATED ALWAYS AS (
             CASE

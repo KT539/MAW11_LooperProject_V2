@@ -187,7 +187,7 @@ L'ordre de cette configuration est important : il détermine la chaîne de middl
 
 ### 6.2. Script SQL de référence
 
-Le script SQL de création de la base se trouve dans `docs/db/db_create.sql`. 
+Le script SQL de création de la base se trouve dans `docs/db/db_create.sql`. Pour une base existante, `docs/db/add_list_input_lengths.sql` ajoute la colonne de longueur des cases en conservant les données. Les étapes figurent dans la section « Mettre à jour l'application » de la [documentation d'intégration](LooperProject_integration.md#mettre-à-jour-lapplication).
 
 ## 7. Architecture MVC
 
@@ -227,6 +227,8 @@ Représente une question attachée à un exercice. Méthodes principales : `Fiel
 **`Answer` — `backend/models/answer.rb`**
 
 Représente une réponse à un champ. Méthodes principales : `Answer.all_for_form(form_id)`, `Answer.create_for_form(form_id, values)`, `Answer.update_take(form_id, take_id, values)`, `Answer.result_rows_for_form(form_id)`, `empty?`, `long?`. La création traite l'ensemble des champs d'un exercice, refuse les identifiants de questions étrangers à celui-ci et limite chaque réponse à 2 000 caractères. Pour les listes, les 2 000 caractères incluent les repères et les séparateurs enregistrés en base. Le tableau de résultats compte uniquement le contenu saisi pour distinguer une réponse courte (jusqu'à 100 caractères) d'une réponse longue. Une liste sans contenu saisi apparaît comme vide. `ValidationError` est une exception métier dédiée aux erreurs de validation.
+
+Pour une réponse de type liste, `answers.answer_content` stocke le texte au format `a) Hello / b) World`. La colonne `list_input_lengths` contient une longueur en caractères Unicode par case, séparée par des virgules. Par exemple, `5,5` correspond à deux cases de cinq caractères. Ces longueurs permettent de restituer chaque réponse dans la bonne case quand elle contient un texte comme ` / b) `. Les réponses enregistrées avant cette modification se relisent avec le découpage historique. Si le texte ancien est ambigu, son découpage d'origine ne peut pas être retrouvé automatiquement.
 
 ### 7.4. Vues et communication avec les contrôleurs
 

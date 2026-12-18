@@ -296,7 +296,14 @@ Pour la lancer tout de suite sans redémarrer : clic droit sur la tâche → « 
 ## Mettre à jour l'application
 
 Quand une nouvelle version est publiée sur la branche `main`, on récupère le nouveau code, on met à jour les gems, puis on redémarre le site. **On ne relance jamais `db_create.sql`** : il effacerait tous les exercices et réponses.  
-Si une nouvelle version change la structure de la base de données, l'équipe de développement doit fournir un script de mise à jour séparé : `db_create.sql` ne sert qu'à la toute première installation.
+Cette version ajoute une colonne à la table `answers`. Une fois le code récupéré et avant de redémarrer Looper, ouvrir une console MariaDB avec un compte autorisé à modifier le schéma. Sélectionner la base configurée dans `DB_DATABASE` et vérifier la présence de la colonne.
+
+```sql
+USE MAW11_Looper_RGK;
+SHOW COLUMNS FROM answers LIKE 'list_input_lengths';
+```
+
+Si la vérification ne renvoie aucune ligne, exécuter `SOURCE docs/db/add_list_input_lengths.sql;` dans la console ouverte depuis la racine du dépôt. La migration ajoute la colonne et conserve les réponses existantes.
 
 ### Sur Debian :
 

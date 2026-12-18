@@ -153,7 +153,7 @@ class ExerciseIntegrationTest < IntegrationTest
     assert_includes last_response.body, 'Texte conservé'
     assert_equal 0, count('answers')
 
-    accepted_values = values.merge(list.id.to_s => ['a' * 1500, 'b' * 491])
+    accepted_values = values.merge(list.id.to_s => ['a' * 1494 + ' / b) ', 'b' * 491])
     post "#{path}/takes", answers: accepted_values
     assert last_response.redirect?
     take = form.result_rows.first
@@ -182,6 +182,49 @@ class ExerciseIntegrationTest < IntegrationTest
     edited_answer = form.result_rows.first.fetch(:answers).fetch(list.id)
     assert_equal 2000, edited_answer.answer_content.length
     assert_equal edited_values.fetch(list.id.to_s), edited_answer.list_values(2)
+  end
+
+
+  def test_list_separators_in_answers_stay_in_their_original_inputs
+    form = create_form('List separators', 'Answering')
+    list = Field.create('Two inputs', 'single_line_list', form.id, 2)
+    takes_path = "/exercises/#{form.id}/takes"
+    submissions = [
+      ['été 🙂 / b) littéral', 'Suite'],
+      ['été 🙂', 'littéral / b) Suite']
+    ]
+    expected_template = 'a) été 🙂 / b) littéral / b) Suite'
+
+    submissions.each do |values|
+      post takes_path, answers: { list.id.to_s => values }
+      assert last_response.redirect?
+    end
+
+    saved_answers = DB.prepare(<<~SQL)
+      SELECT take_id, answer_content, list_input_lengths FROM answers WHERE field_id = ? ORDER BY take_id
+    SQL
+    rows = saved_answers.execute(list.id).to_a
+    assert_equal [expected_template, expected_template], rows.map { |row| row.fetch('answer_content') }
+    assert_equal submissions.map { |values| values.map(&:length).join(',') },
+                 rows.map { |row| row.fetch('list_input_lengths') }
+
+    rows.zip(submissions).each do |row, values|
+      get "#{takes_path}/#{row.fetch('take_id')}/edit"
+      assert last_response.ok?
+      assert_list_inputs(list.id, values)
+    end
+
+    take_path = "#{takes_path}/#{rows.first.fetch('take_id')}"
+    new_values = ['', 'étape / b) suivante']
+    post "#{take_path}/update", answers: { list.id.to_s => new_values }
+    assert last_response.redirect?
+
+    updated = saved_answers.execute(list.id).first
+    assert_equal 'a)  / b) étape / b) suivante', updated.fetch('answer_content')
+    assert_equal new_values.map(&:length).join(','), updated.fetch('list_input_lengths')
+    get "#{take_path}/edit"
+    assert last_response.ok?
+    assert_list_inputs(list.id, new_values)
   end
 
 
@@ -555,6 +598,16 @@ class ExerciseIntegrationTest < IntegrationTest
     escaped_value = Rack::Utils.escape_html(value)
     assert inputs.any? { |input| input.include?(%(name="#{name}")) && input.include?(%(value="#{escaped_value}")) },
            "Missing retained value for #{name}"
+  end
+
+  def assert_list_inputs(field_id, values)
+    inputs = last_response.body.scan(/<input\b[^>]*>/)
+    values.each_with_index do |value, index|
+      input_id = "answer_#{field_id}_#{index + 1}"
+      input = inputs.find { |tag| tag.include?(%(id="#{input_id}")) }
+      refute_nil input
+      assert_includes input, %(value="#{Rack::Utils.escape_html(value)}")
+    end
   end
 
   def assert_selected_option(value)
