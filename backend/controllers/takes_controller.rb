@@ -1,21 +1,8 @@
-class FormsController < ParentController
+# takes of an exercise : answering it, then showing or editing one take
+class TakesController < ApplicationController
   TAKE_NOT_FOUND_MESSAGE = 'Take not found.'.freeze
   CLOSED_EDIT_MESSAGE = 'This exercise is closed for editing.'.freeze
   CLOSED_SUBMISSION_MESSAGE = 'This exercise is closed for submissions.'.freeze
-
-  get '/exercises' do
-    @forms_by_status = Form.all.group_by { |form| form.status }
-    erb :'exercises/index.html'
-  end
-
-  get '/exercises/new' do
-    erb :'exercises/new.html'
-  end
-
-  get '/exercises/answering' do
-    @answering_forms = Form.all.select { |form| form.answering? }
-    erb :'exercises/answering.html'
-  end
 
   # Conserve les liens présents dans les onglets ouverts avant le renommage.
   get '/exercises/:form_id/input' do
@@ -31,29 +18,10 @@ class FormsController < ParentController
     form = find_form_with_status!('Answering', message: CLOSED_SUBMISSION_MESSAGE)
 
     values = params['answers'] || {}
-    Answer.create_for_form(form.id, values)
+    Take.create(form.id, values)
     redirect '/'
   rescue ValidationError => error
     render_take_form(form, values: values, error: error)
-  end
-
-  get '/exercises/:form_id/results' do
-    @form = find_form_with_status!('Answering', 'Closed')
-    @form_id = @form.id
-    @fields = @form.fields
-    @result_rows = @form.result_rows
-    erb :'results/index.html'
-  end
-
-  get '/exercises/:form_id/results/fields/:field_id' do
-    @form = find_form_with_status!('Answering', 'Closed')
-    @field = find_field!(@form)
-    @form_id = @form.id
-    @answer_rows = @form.result_rows.filter_map do |take|
-      answer = take[:answers][@field.id]
-      { take_id: take[:id], date: take[:date], answer: answer } if answer
-    end
-    erb :'results/field.html'
   end
 
   get '/exercises/:form_id/takes/:take_id/edit' do
@@ -66,7 +34,7 @@ class FormsController < ParentController
     take_id = id_param!(:take_id, TAKE_NOT_FOUND_MESSAGE)
 
     values = params['answers'] || {}
-    Answer.update_take(form.id, take_id, values)
+    Take.update(form.id, take_id, values)
     redirect "/exercises/#{form.id}/takes/#{take_id}"
   rescue ValidationError => error
     current_form = Form.find(form.id)
@@ -82,33 +50,6 @@ class FormsController < ParentController
     @form_id = @form.id
     @fields = @form.fields
     erb :'takes/show.html'
-  end
-
-  post '/exercises' do
-    exercise = params['exercise']
-    @exercise_title = exercise['title'] if exercise.is_a?(Hash)
-    form = Form.create(@exercise_title)
-    redirect "/exercises/#{form.id}/fields"
-  rescue ValidationError => error
-    render_validation_error(error, :'exercises/new.html')
-  end
-
-  post '/exercises/:form_id/complete' do
-    form = find_form_with_status!('Building')
-    form.complete
-    redirect '/exercises'
-  end
-
-  post '/exercises/:form_id/delete' do
-    form = find_form_with_status!('Building', 'Closed')
-    form.delete
-    redirect '/exercises'
-  end
-
-  post '/exercises/:form_id/close' do
-    form = find_form_with_status!('Answering')
-    form.update_status('Closed')
-    redirect '/exercises'
   end
 
   private
@@ -144,10 +85,7 @@ class FormsController < ParentController
     template = take ? :'takes/edit.html' : :'takes/new.html'
 
     if error.is_a?(Answer::ListLengthError)
-      @list_errors = error.overflows.transform_values do |excess|
-        characters = excess == 1 ? 'character' : 'characters'
-        "Remove #{excess} #{characters} from this list. The #{Answer::MAX_CONTENT_LENGTH}-character limit includes labels and separators."
-      end
+      @list_errors = error.field_messages
       status 422
     elsif error
       return render_validation_error(error, template)

@@ -1,4 +1,4 @@
-require_relative 'tests_helper'
+require_relative 'test_helper'
 require 'minitest/mock'
 
 class AnswerTest < Minitest::Test
@@ -242,7 +242,7 @@ class AnswerTest < Minitest::Test
     ]
 
     Answer.stub(:all_for_form, answers) do
-      rows = Answer.result_rows_for_form(1)
+      rows = Take.all_for_form(1)
 
       assert_equal 1, rows.length
       assert_equal 5, rows[0][:id]
@@ -262,7 +262,7 @@ class AnswerTest < Minitest::Test
     ]
 
     Answer.stub(:all_for_form, answers) do
-      rows = Answer.result_rows_for_form(1)
+      rows = Take.all_for_form(1)
 
       assert_equal [5, 6], rows.map { |row| row[:id] }
       assert_equal [first_date, second_date], rows.map { |row| row[:date] }
@@ -279,7 +279,7 @@ class AnswerTest < Minitest::Test
     ]
 
     Answer.stub(:all_for_form, answers) do
-      rows = Answer.result_rows_for_form(1)
+      rows = Take.all_for_form(1)
 
       assert_equal [5, 6], rows.map { |row| row[:id] }
       assert_equal 12, rows[1][:answers][1].id
@@ -289,7 +289,7 @@ class AnswerTest < Minitest::Test
 
   def test_result_rows_without_answers
     Answer.stub(:all_for_form, []) do
-      assert_equal [], Answer.result_rows_for_form(1)
+      assert_equal [], Take.all_for_form(1)
     end
   end
 

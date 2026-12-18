@@ -1,4 +1,4 @@
-class FieldsController < ParentController
+class FieldsController < ApplicationController
   get '/exercises/:form_id/fields' do
     form = find_form_with_status!('Building')
     render_fields(form)
@@ -51,7 +51,7 @@ class FieldsController < ParentController
     @form = form
     @form_id = form.id
     @fields = form.fields
-    @field_values ||= { label: '', type: FIELD_TYPES.first, nb_input: 1 }
+    @field_values ||= { label: '', type: Field::TYPES.first, nb_input: 1 }
 
     error ? render_validation_error(error, :'fields/index.html') : erb(:'fields/index.html')
   end

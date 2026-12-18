@@ -21,7 +21,7 @@ abort "La base de test doit se terminer par _test (reçu : #{TEST_DATABASE})." u
 ENV['DB_DATABASE'] = TEST_DATABASE
 
 def create_test_database
-  schema = File.read(File.join(ROOT_FOLDER, 'docs/db/db_create.sql'))
+  schema = File.read(File.join(ROOT_FOLDER, 'db/db_create.sql'))
   schema = schema.gsub('MAW11_Looper_RGK', TEST_DATABASE)
 
   client = Mysql2::Client.new(

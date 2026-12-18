@@ -1,6 +1,9 @@
 class Form
   MAX_NAME_LENGTH = 30
 
+  # life cycle of an exercise, in order : questions are edited, then answered, then the exercise is closed
+  STATUSES = %w[Building Answering Closed].freeze
+
   # fields_count lets the exercise list know which exercises can be published, without loading their fields, from Claude
   SELECT_SQL = <<~SQL.freeze
     SELECT forms.id, forms.name, forms.status,
@@ -40,7 +43,7 @@ class Form
   # a new exercise always starts in the Building status
   def self.create(name)
     name = validate!(name)
-    status = FORM_STATUSES.first
+    status = STATUSES.first
 
     DB.prepare('INSERT INTO forms (name, status) VALUES (?, ?)').execute(name, status)
     Form.new('id' => DB.last_id, 'name' => name, 'status' => status, 'fields_count' => 0)
@@ -51,7 +54,7 @@ class Form
   end
 
   def result_rows
-    Answer.result_rows_for_form(@id)
+    Take.all_for_form(@id)
   end
 
   def building?
@@ -69,7 +72,7 @@ class Form
   end
 
   def update_status(status)
-    raise ValidationError, 'Invalid status.' unless FORM_STATUSES.include?(status)
+    raise ValidationError, 'Invalid status.' unless STATUSES.include?(status)
 
     DB.prepare('UPDATE forms SET status = ? WHERE id = ?').execute(status, @id)
     @status = status

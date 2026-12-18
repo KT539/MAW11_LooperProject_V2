@@ -1,4 +1,10 @@
 class Field
+  TYPES = %w[single_line single_line_list multi_line].freeze
+  TYPE_LABELS = {
+    'single_line' => 'Single line text',
+    'single_line_list' => 'List of single lines',
+    'multi_line' => 'Multi-line text'
+  }.freeze
   MAX_LABEL_LENGTH = 50
   MAX_LIST_INPUTS = 10
   COLUMNS = 'id, label, type, form_id, nb_input'.freeze
@@ -30,7 +36,7 @@ class Field
 
     raise ValidationError, 'Enter a label.' if label.empty?
     raise ValidationError, "The label must be #{MAX_LABEL_LENGTH} characters or fewer." if label.length > MAX_LABEL_LENGTH
-    raise ValidationError, 'Invalid question type.' unless FIELD_TYPES.include?(type)
+    raise ValidationError, 'Invalid question type.' unless TYPES.include?(type)
 
     [label, type]
   end

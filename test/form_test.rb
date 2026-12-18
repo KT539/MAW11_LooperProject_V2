@@ -1,4 +1,4 @@
-require_relative 'tests_helper'
+require_relative 'test_helper'
 
 class FormTest < Minitest::Test
 

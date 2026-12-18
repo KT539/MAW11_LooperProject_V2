@@ -7,8 +7,8 @@
 <div class="field">
   <label for="field_value_kind">Answer type</label>
   <select name="field[value_kind]" id="field_value_kind">
-    <% FIELD_TYPES.each do |kind| %>
-      <option<%= ' selected="selected"' if kind == @field_values[:type] %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option>
+    <% Field::TYPES.each do |kind| %>
+      <option<%= ' selected="selected"' if kind == @field_values[:type] %> value="<%= h(kind) %>"><%= h(Field::TYPE_LABELS[kind]) %></option>
     <% end %>
   </select>
 </div>

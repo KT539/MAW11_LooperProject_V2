@@ -23,7 +23,7 @@
         <% @fields.each do |field| %>
           <tr>
             <td><%= h(field.label) %></td>
-            <td><%= h(FIELD_TYPE_LABELS[field.type]) %></td>
+            <td><%= h(Field::TYPE_LABELS[field.type]) %></td>
             <td>
               <a class="icon-button" href="/exercises/<%= h(@form_id) %>/fields/<%= h(field.id) %>/edit" title="Edit field" aria-label="Edit field <%= h(field.label) %>"><i class="fa fa-edit" aria-hidden="true"></i></a>
               <%= erb :'shared/delete_confirmation', layout: false, locals: {

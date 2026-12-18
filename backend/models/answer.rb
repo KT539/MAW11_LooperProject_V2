@@ -11,6 +11,14 @@ class Answer
       @overflows = overflows
       super("A list exceeds the #{MAX_CONTENT_LENGTH}-character limit.")
     end
+
+    # message shown under each list that is too long, by field id
+    def field_messages
+      @overflows.transform_values do |excess|
+        characters = excess == 1 ? 'character' : 'characters'
+        "Remove #{excess} #{characters} from this list. The #{MAX_CONTENT_LENGTH}-character limit includes labels and separators."
+      end
+    end
   end
 
   # letter shown before each input of a list, and stored before each of its lines : 'a)', 'b)', ... ; from Claude
@@ -53,6 +61,7 @@ class Answer
     validated_rows(fields, values).map { |field_id, content| [field_id, content] }
   end
 
+  # returns one row per field : [field_id, content, nb_input, list_input_lengths], ready to be saved
   def self.validated_rows(fields, values)
     raise ValidationError, 'Invalid answers.' unless values.is_a?(Hash)
 
@@ -104,81 +113,20 @@ class Answer
       "#{list_marker(index)} #{lines[index]}"
     end.join(LIST_SEPARATOR)
   end
-  private_class_method :validated_rows, :content_and_lengths_for, :format_list
+  private_class_method :content_and_lengths_for, :format_list
 
-  def self.create_for_form(form_id, values)
-    fields = Field.all_for_form(form_id)
-    responses = validated_rows(fields, values)
-
-    DB.query('START TRANSACTION')
-    begin
-      # every submission creates a take, and all answers are tied to that take
-      DB.prepare('INSERT INTO takes (take_datetime, form_id) VALUES (?, ?)').execute(Time.now, form_id)
-      take_id = DB.last_id
-
-      statement = DB.prepare(<<~SQL)
-        INSERT INTO answers (answer_content, field_id, take_id, nb_input, list_input_lengths)
-        VALUES (?, ?, ?, ?, ?)
-      SQL
-      responses.each do |field_id, content, input_count, input_lengths|
-        statement.execute(content, field_id, take_id, input_count, input_lengths)
-      end
-      DB.query('COMMIT')
-    rescue StandardError
-      DB.query('ROLLBACK')
-      raise
-    end
-  end
-
-  # 1 take = 1 line, in chronological order, with all answers tied to each question
-  def self.result_rows_for_form(form_id)
-    all_for_form(form_id).group_by(&:take_id).map do |take_id, answers|
-      {
-        id: take_id,
-        date: answers.first.take_datetime,
-        answers: answers.to_h { |answer| [answer.field_id, answer] }
-      }
-    end
-  end
-
-  def self.update_take(form_id, take_id, values)
-    DB.query('START TRANSACTION')
-    begin
-      # Vérification du statut de l'exercice
-      form_row = DB.prepare(
-        'SELECT status FROM forms WHERE id = ? FOR UPDATE'
-      ).execute(form_id).first
-
-      raise ValidationError, 'Exercise not found.' unless form_row
-      raise ValidationError, 'This exercise is closed for editing.' unless form_row['status'] == 'Answering'
-
-      # La tentative doit appartenir à cet exercice
-      take_row = DB.prepare('SELECT id FROM takes WHERE id = ? AND form_id = ?').execute(take_id, form_id).first
-      raise ValidationError, 'Take not found.' unless take_row
-
-      fields = Field.all_for_form(form_id)
-      responses = validated_rows(fields, values)
-
-      # Nouvelle date de modification
-      DB.prepare('UPDATE takes SET take_datetime = ? WHERE id = ?').execute(Time.now, take_row['id'])
-
-      # Grâce à la contrainte UNIQUE (take_id, field_id), une réponse existante est
-      # mise à jour, et une réponse manquante est créée.
-      statement = DB.prepare(<<~SQL)
-        INSERT INTO answers (answer_content, field_id, take_id, nb_input, list_input_lengths)
-        VALUES (?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE answer_content = VALUES(answer_content),
-                                nb_input = VALUES(nb_input),
-                                list_input_lengths = VALUES(list_input_lengths)
-      SQL
-      responses.each do |field_id, content, input_count, input_lengths|
-        statement.execute(content, field_id, take_row['id'], input_count, input_lengths)
-      end
-
-      DB.query('COMMIT')
-    rescue StandardError
-      DB.query('ROLLBACK')
-      raise
+  # saves the validated rows of a take ; thanks to the UNIQUE (take_id, field_id) constraint,
+  # an existing answer is updated and a missing one is created
+  def self.save_all(take_id, rows)
+    statement = DB.prepare(<<~SQL)
+      INSERT INTO answers (answer_content, field_id, take_id, nb_input, list_input_lengths)
+      VALUES (?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE answer_content = VALUES(answer_content),
+                              nb_input = VALUES(nb_input),
+                              list_input_lengths = VALUES(list_input_lengths)
+    SQL
+    rows.each do |field_id, content, input_count, input_lengths|
+      statement.execute(content, field_id, take_id, input_count, input_lengths)
     end
   end
 

@@ -51,7 +51,7 @@ bundle install
 
 Exécuter le script SQL suivant dans MySQL :
 
-`docs/db/db_create.sql`
+`db/db_create.sql`
 
 **Attention :** ce script supprime puis recrée la base `MAW11_Looper_RGK`. Il efface donc les données déjà présentes dans cette base.
 
@@ -89,18 +89,18 @@ bundle exec rackup
 ```text
 .
 ├── backend/
-│   ├── config/              # Configuration, connexion MySQL et constantes
-│   ├── controller/          # Contrôleurs Sinatra et routes HTTP
-│   ├── helpers/             # Fonctions utilitaires
-│   ├── models/              # Modèles Form, Field et Answer
-│   └── views/               # Vues HTML/ERB
+│   ├── config/              # Connexion MySQL
+│   ├── controllers/         # Contrôleurs Sinatra et routes HTTP
+│   ├── helpers/             # Fonctions utilitaires des vues
+│   ├── models/              # Modèles Form, Field, Take et Answer
+│   └── views/               # Vues ERB, rangées par ressource
+├── db/                      # Scripts SQL (création, migration, démonstration)
 ├── docs/
 │   ├── data_models/         # Documents de modélisation
-│   ├── db/                  # Script de création de la base de données
 │   └── project_management/  # Documents de gestion de projet
-├── src/
+├── public/
 │   └── assets/              # CSS, images et polices
-├── tests/                   # Tests de validation de données
+├── test/                    # Tests unitaires et d'intégration
 ├── config.ru                # Point d'entrée Rack de l'application
 ├── Gemfile                  # Dépendances Ruby
 └── README.md
@@ -110,9 +110,9 @@ bundle exec rackup
 
 L'application suit une architecture **MVC** :
 
-- **Models :** `Form`, `Field` et `Answer` gèrent les données et les opérations sur MySQL.
+- **Models :** `Form`, `Field`, `Take` et `Answer` gèrent les données et les opérations sur MySQL.
 - **Views :** les fichiers ERB génèrent les pages HTML affichées dans le navigateur.
-- **Controllers :** `FormsController`, `FieldsController` et `PagesController` gèrent les routes HTTP et coordonnent les modèles avec les vues. `ParentController` rassemble des comportements communs.
+- **Controllers :** `ExercisesController`, `FieldsController`, `TakesController`, `ResultsController` et `PagesController` gèrent les routes HTTP et coordonnent les modèles avec les vues. `ApplicationController` rassemble les comportements communs.
 
 ## État du projet
 

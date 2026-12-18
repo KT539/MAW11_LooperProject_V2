@@ -86,7 +86,7 @@ sudo mariadb
 Puis, dans la console MariaDB (l'invite devient `MariaDB [(none)]>`) :
 
 ```sql
-SOURCE /opt/looper/app/docs/db/db_create.sql;
+SOURCE /opt/looper/app/db/db_create.sql;
 CREATE USER 'looper'@'localhost' IDENTIFIED BY 'MotDePasseLooper';
 GRANT ALL PRIVILEGES ON MAW11_Looper_RGK.* TO 'looper'@'localhost';
 FLUSH PRIVILEGES;
@@ -97,7 +97,7 @@ La première ligne crée la base et ses tables. Les lignes suivantes créent un 
 
 **Attention :** le script `db_create.sql` supprime la base si elle existe déjà. Il ne faut le lancer qu'une seule fois, à l'installation.
 
-Pour ajouter des exercices d'exemple (facultatif), on peut aussi lancer `SOURCE /opt/looper/app/docs/db/demo_MAW11_Looper_RGK.sql;` juste après le premier script.
+Pour ajouter des exercices d'exemple (facultatif), on peut aussi lancer `SOURCE /opt/looper/app/db/demo_MAW11_Looper_RGK.sql;` juste après le premier script.
 
 ### 5. Créer le fichier `.env`
 
@@ -227,7 +227,7 @@ La ligne `without "development test"` évite d'installer les outils qui ne serve
 Dans le menu Démarrer, ouvrir « MariaDB Client » (ou « Command Prompt (MariaDB) » puis taper `mariadb -u root -p`). Entrer le mot de passe `root` choisi à l'installation, puis taper :
 
 ```sql
-SOURCE C:/Looper/docs/db/db_create.sql;
+SOURCE C:/Looper/db/db_create.sql;
 CREATE USER 'looper'@'localhost' IDENTIFIED BY 'MotDePasseLooper';
 GRANT ALL PRIVILEGES ON MAW11_Looper_RGK.* TO 'looper'@'localhost';
 FLUSH PRIVILEGES;
@@ -236,7 +236,7 @@ EXIT;
 
 Dans le chemin du fichier, il faut bien utiliser des `/` et pas des `\`.
 
-**Attention :** comme sur Debian, `db_create.sql` supprime la base si elle existe déjà. Il ne se lance qu'une fois, à l'installation. Pour avoir des exercices d'exemple (facultatif) : `SOURCE C:/Looper/docs/db/demo_MAW11_Looper_RGK.sql;`.
+**Attention :** comme sur Debian, `db_create.sql` supprime la base si elle existe déjà. Il ne se lance qu'une fois, à l'installation. Pour avoir des exercices d'exemple (facultatif) : `SOURCE C:/Looper/db/demo_MAW11_Looper_RGK.sql;`.
 
 ### 6. Créer le fichier `.env`
 
@@ -303,7 +303,7 @@ USE MAW11_Looper_RGK;
 SHOW COLUMNS FROM answers LIKE 'list_input_lengths';
 ```
 
-Si la vérification ne renvoie aucune ligne, exécuter `SOURCE docs/db/add_list_input_lengths.sql;` dans la console ouverte depuis la racine du dépôt. La migration ajoute la colonne et conserve les réponses existantes.
+Si la vérification ne renvoie aucune ligne, exécuter `SOURCE db/add_list_input_lengths.sql;` dans la console ouverte depuis la racine du dépôt. La migration ajoute la colonne et conserve les réponses existantes.
 
 ### Sur Debian :
 
