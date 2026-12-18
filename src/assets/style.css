@@ -168,7 +168,7 @@ textarea {
   resize: vertical;
 }
 
-.fulfillment-form textarea {
+.take-form textarea {
   /* Deux lignes au départ ; largeur et hauteur ajustables depuis le coin inférieur droit. */
   height: calc(3.2em + 1.4rem);
   min-height: calc(3.2em + 1.4rem);
@@ -380,30 +380,30 @@ table.records td:last-child {
   }
 }
 
-.attempt-detail {
+.take-detail {
   padding-top: 1rem;
 }
 
-.attempt-detail h1 {
+.take-detail h1 {
   font-size: clamp(2.8rem, 6.8vw, 5.4rem);
   margin-bottom: 2.4rem;
 }
 
-.attempt-answers {
+.take-answers {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.attempt-answers dt {
+.take-answers dt {
   font-size: 1.8rem;
   font-weight: 700;
 }
 
-.attempt-answers dd {
+.take-answers dd {
   margin: .9rem 0 1.8rem clamp(1.6rem, 5vw, 4rem);
 }
 
-.attempt-answer-content {
+.take-answer-content {
   white-space: pre-wrap;
 }
 
@@ -495,7 +495,7 @@ header.heading .exercise-label a:hover {
   color: #606c76;
 }
 
-header.heading .exercise-label .attempt-results-link:is(:hover, :focus-visible) {
+header.heading .exercise-label .results-link:is(:hover, :focus-visible) {
   color: inherit;
   text-decoration: underline;
 }
@@ -511,7 +511,7 @@ header.dashboard .container h1 {
   letter-spacing: 1.1rem;
 }
 
-div.dashboard {
+main.dashboard {
   margin-top: 2rem;
 }
 
@@ -542,7 +542,7 @@ header.error     { background-color: rgba(20, 200, 255, 1); }
 /* 7. Liste « Take an exercise »
    ========================================================================== */
 
-.ansering-list {
+.answering-list {
   padding-top: 2rem;
 }
 
@@ -567,6 +567,10 @@ header.error     { background-color: rgba(20, 200, 255, 1); }
    Sans cette règle, le <button> « supprimer » hérite du gros bouton violet
    Milligram alors que le lien « modifier » reste une simple icône.
    ========================================================================== */
+
+.inline-form {
+  display: inline;
+}
 
 .icon-button,
 button.icon-button {

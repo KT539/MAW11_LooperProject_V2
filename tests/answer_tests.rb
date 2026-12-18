@@ -175,6 +175,28 @@ class AnswerTest < Minitest::Test
     refute answer.empty?
   end
 
+  def test_list_status_counts_only_answer_values
+    (1..10).each do |input_count|
+      list = Field.new('id' => 42, 'type' => 'single_line_list', 'nb_input' => input_count)
+      attributes = { 'field_type' => list.type, 'nb_input' => input_count }
+      values = Array.new(input_count, ' ')
+      empty_content = Answer.validate_values!([list], '42' => values).first.last
+      empty_answer = Answer.new(attributes.merge('answer_content' => empty_content, 'status' => 'answered'))
+
+      assert empty_answer.empty?, "Empty list with #{input_count} slots"
+      assert_equal empty_content, empty_answer.detail_content
+
+      { 100 => 'answered', 101 => 'answered_long' }.each do |length, status|
+        values = Array.new(input_count, 'é')
+        values[-1] += 'é' * (length - input_count)
+        content = Answer.validate_values!([list], '42' => values).first.last
+        answer = Answer.new(attributes.merge('answer_content' => content, 'status' => 'answered_long'))
+
+        assert_equal status, answer.status, "#{length} characters in #{input_count} slots"
+      end
+    end
+  end
+
   def test_list_values_reads_back_stored_list
     answer = Answer.new('answer_content' => 'a) Premier / b)  / c) Dernier')
 

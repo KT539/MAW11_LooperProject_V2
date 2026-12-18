@@ -36,7 +36,7 @@ Chaque exercice possède l'un des trois statuts suivants :
 | `Answering` | Exercice ouvert aux réponses | Remplir l'exercice, consulter les résultats, clôturer l'exercice |
 | `Closed` | Exercice clôturé | Consulter les résultats, supprimer l'exercice |
 
-Les champs acceptés sont `single_line` (texte sur une ligne), `single_line_list` (liste de lignes) et `multi_line` (texte multiligne). Dans l'implémentation actuelle du projet, seul `single_line` produit un `<input>` : les deux autres types sont affichés avec un `<textarea>`.
+L'interface est en anglais. Les questions de type `single_line` affichent une case de saisie. Le type `single_line_list` affiche de 1 à 10 cases repérées de `a)` à `j)`. Le type `multi_line` affiche une zone de texte.
 
 ### 1.4. Objet de ce document
 
@@ -212,7 +212,7 @@ Il s'agit d'une séparation pragmatique : les modèles contiennent à la fois de
 
 `ParentController` hérite de `Sinatra::Base`, les trois autres contrôleurs héritent de `ParentController`. Les méthodes `find_form!` et `find_field!` vérifient les identifiants numériques et lèvent une réponse HTTP 404 si l'élément recherché est introuvable ; `find_field!` vérifie aussi l'appartenance du champ à l'exercice.
 
-Le gestionnaire `error ValidationError` produit un statut **HTTP 422** avec un message en texte brut. Les routes utilisent principalement des redirections après les requêtes POST, suivant le modèle *Post/Redirect/Get*.
+Une erreur de validation renvoie un statut **HTTP 422** avec un message en anglais. Les formulaires de création et de modification réaffichent les valeurs saisies. Les routes utilisent principalement des redirections après les requêtes POST, suivant le modèle *Post/Redirect/Get*.
 
 ### 7.3. Modèles
 
@@ -226,11 +226,21 @@ Représente une question attachée à un exercice. Méthodes principales : `Fiel
 
 **`Answer` — `backend/models/answer.rb`**
 
-Représente une réponse à un champ. Méthodes principales : `Answer.all_for_form(form_id)`, `Answer.create_for_form(form_id, values)`, `Answer.result_rows_for_form(form_id)`, `empty?`, `long?`. La création traite l'ensemble des champs d'un exercice, refuse les identifiants de questions étrangers à celui-ci et limite chaque réponse à 2 000 caractères. `ValidationError` est une exception métier dédiée aux erreurs de validation.
+Représente une réponse à un champ. Méthodes principales : `Answer.all_for_form(form_id)`, `Answer.create_for_form(form_id, values)`, `Answer.update_take(form_id, take_id, values)`, `Answer.result_rows_for_form(form_id)`, `empty?`, `long?`. La création traite l'ensemble des champs d'un exercice, refuse les identifiants de questions étrangers à celui-ci et limite chaque réponse à 2 000 caractères. Pour les listes, les 2 000 caractères incluent les repères et les séparateurs enregistrés en base. Le tableau de résultats compte uniquement le contenu saisi pour distinguer une réponse courte (jusqu'à 100 caractères) d'une réponse longue. Une liste sans contenu saisi apparaît comme vide. `ValidationError` est une exception métier dédiée aux erreurs de validation.
 
 ### 7.4. Vues et communication avec les contrôleurs
 
-Les vues sont dans `backend/views/` : `index.html.erb`, `new.html.erb`, `exercises.html.erb`, `fields.html.erb`, `edit.html.erb`, `answering.html.erb`, `fulfillments_new.html.erb` et `results.html.erb`.
+Les vues se trouvent dans `backend/views/` et partagent le gabarit `layout.erb`.
+
+| Vue ou dossier | Rôle |
+|---|---|
+| `index.html.erb` | Accueil |
+| `exercises/` | Liste, création et choix d'un exercice auquel répondre |
+| `fields/` | Gestion et modification des questions |
+| `takes/` | Saisie, modification et consultation des réponses d'une soumission |
+| `results/` | Tableau des résultats et réponses par question |
+| `errors/` | Pages d'erreur 404, 422 et 500 |
+| `shared/` | Fragments réutilisés pour les confirmations de suppression et les messages de validation |
 
 Les contrôleurs transmettent leurs données aux templates à l'aide de **variables d'instance Ruby**, par exemple `@form`, `@fields` ou `@result_rows`. ERB interprète les expressions `<%= ... %>` et les insère dans le HTML. La méthode `h(...)` échappe les valeurs destinées au HTML. 
 
@@ -267,7 +277,7 @@ Vue ERB → HTML → navigateur
 | GET | `/` | Pages | Accueil |
 | GET | `/exercises` | Forms | Liste par statut |
 | GET | `/exercises/new` | Forms | Formulaire de création |
-| POST | `/traitement` | Forms | Créer un exercice |
+| POST | `/exercises` | Forms | Créer un exercice |
 | GET | `/exercises/answering` | Forms | Exercices ouverts aux réponses |
 | GET | `/exercises/:form_id/fields` | Fields | Gérer les champs |
 | POST | `/exercises/:form_id/fields` | Fields | Ajouter un champ |
@@ -275,10 +285,14 @@ Vue ERB → HTML → navigateur
 | POST | `/exercises/:form_id/fields/:field_id/update` | Fields | Enregistrer sa modification |
 | POST | `/exercises/:form_id/fields/:field_id/delete` | Fields | Supprimer un champ |
 | POST | `/exercises/:form_id/complete` | Forms | Passer en `Answering` |
-| GET | `/exercises/:form_id/fulfillments/new` | Forms | Afficher le formulaire de réponse |
-| POST | `/exercises/:form_id/fulfillments` | Forms | Enregistrer une soumission |
-| GET | `/exercises/:form_id/results` | Forms | Afficher les résultats |
-| POST | `/exercises/:form_id/closed` | Forms | Passer en `Closed` |
+| GET | `/exercises/:form_id/takes/new` | Forms | Afficher le formulaire de réponse |
+| POST | `/exercises/:form_id/takes` | Forms | Enregistrer une soumission |
+| GET | `/exercises/:form_id/takes/:take_id` | Forms | Afficher les réponses d'une soumission |
+| GET | `/exercises/:form_id/takes/:take_id/edit` | Forms | Afficher le formulaire de modification |
+| POST | `/exercises/:form_id/takes/:take_id/update` | Forms | Enregistrer les réponses modifiées |
+| GET | `/exercises/:form_id/results` | Forms | Afficher le tableau des résultats |
+| GET | `/exercises/:form_id/results/fields/:field_id` | Forms | Afficher les réponses à une question |
+| POST | `/exercises/:form_id/close` | Forms | Passer en `Closed` |
 | POST | `/exercises/:form_id/delete` | Forms | Supprimer l'exercice |
 
 Des redirections HTTP permettent de gérer certaines anciennes URL (notamment `/index.html`, `/exercises.html`, `/exercises/new.html`, `/exercises/answering.html`, `/exercises/:form_id/input`, `/exercises/:form_id/fields.html` et `/exercises/:form_id/results.html`) en les renvoyant vers les URL actuelles.

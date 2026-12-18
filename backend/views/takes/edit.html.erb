@@ -1,19 +1,24 @@
 <%
   @page = {
     header: 'heading answering',
-    title: "#{@form.name} — ExerciseLooper",
+    title: "Edit answers — #{@form.name}",
     prefix: 'Exercise: ',
     label: @form.name,
-    emphasis: true
+    href: "/exercises/#{@form_id}/results"
   }
 %>
 
 <main class="container">
-  <h1>Your take</h1>
-  <%= erb :validation_message, layout: false %>
-  <p>If you'd like to come back later to finish, simply submit it with blanks</p>
+  <h1>Edit answers</h1>
+  <%= erb :'shared/validation_message', layout: false %>
+  <p>
+    <% if @take[:date] %>
+      Take from <%= h(format_local_datetime(@take[:date])) %>
+    <% end %>
+  </p>
 
-  <form action="/exercises/<%= h(@form_id) %>/fulfillments" method="post" class="fulfillment-form">
+  <form action="/exercises/<%= h(@form_id) %>/takes/<%= h(@take[:id]) %>/update"
+        method="post" class="take-form">
     <% @fields.each do |field| %>
       <% value = @answer_values[field.id.to_s] %>
       <div class="field">
@@ -42,9 +47,16 @@
         <% else %>
           <label for="answer_<%= h(field.id) %>"><%= h(field.label) %></label>
           <% if field.type == 'single_line' %>
-            <input type="text" name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" value="<%= h(value) %>" />
+            <input type="text"
+                   name="answers[<%= h(field.id) %>]"
+                   id="answer_<%= h(field.id) %>"
+                   maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
+                   value="<%= h(value) %>" />
           <% else %>
-            <textarea name="answers[<%= h(field.id) %>]" id="answer_<%= h(field.id) %>" maxlength="<%= Answer::MAX_CONTENT_LENGTH %>" rows="2">
+            <textarea name="answers[<%= h(field.id) %>]"
+                      id="answer_<%= h(field.id) %>"
+                      maxlength="<%= Answer::MAX_CONTENT_LENGTH %>"
+                      rows="2">
 <%= h(value) %></textarea>
           <% end %>
         <% end %>
@@ -52,7 +64,8 @@
     <% end %>
 
     <div class="actions">
-      <input type="submit" value="Save" />
+      <input type="submit" value="Save changes" />
+      <a href="/exercises/<%= h(@form_id) %>/takes/<%= h(@take[:id]) %>">Cancel</a>
     </div>
   </form>
 </main>

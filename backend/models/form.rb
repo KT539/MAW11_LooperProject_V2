@@ -21,9 +21,9 @@ class Form
   def self.validate!(name, status)
     name = name.to_s.strip
 
-    raise ValidationError, 'Veuillez saisir un titre.' if name.empty?
-    raise ValidationError, 'Le titre ne doit pas dépasser 30 caractères.' if name.length > 30
-    raise ValidationError, 'Statut invalide.' unless %w[Building Answering Closed].include?(status)
+    raise ValidationError, 'Enter a title.' if name.empty?
+    raise ValidationError, 'The title must be 30 characters or fewer.' if name.length > 30
+    raise ValidationError, 'Invalid status.' unless %w[Building Answering Closed].include?(status)
   end
 
   def self.create(name, status = 'Building')
@@ -51,13 +51,13 @@ class Form
   end
 
   def complete
-    raise ValidationError, 'Ajoutez au moins un champ avant de publier l\'exercice.' if @fields_count.zero?
+    raise ValidationError, 'Add at least one question before publishing the exercise.' if @fields_count.zero?
 
     update_status('Answering')
   end
 
   def update_status(status)
-    raise ValidationError, 'Statut invalide.' unless %w[Building Answering Closed].include?(status)
+    raise ValidationError, 'Invalid status.' unless %w[Building Answering Closed].include?(status)
 
     DB.prepare('UPDATE forms SET status = ? WHERE id = ?').execute(status, @id)
     @status = status

@@ -15,7 +15,7 @@
         <thead>
         <tr>
           <th>Label</th>
-          <th>Value kind</th>
+          <th>Answer type</th>
           <th></th>
         </tr>
         </thead>
@@ -23,10 +23,10 @@
         <% @fields.each do |field| %>
           <tr>
             <td><%= h(field.label) %></td>
-            <td><%= h(field.type) %></td>
+            <td><%= h(FIELD_TYPE_LABELS[field.type]) %></td>
             <td>
-              <a class="icon-button" href="/exercises/<%= h(@form_id) %>/fields/<%= h(field.id) %>/edit" title="Update"><i class="fa fa-edit"></i></a>
-              <%= erb :delete_confirmation, layout: false, locals: {
+              <a class="icon-button" href="/exercises/<%= h(@form_id) %>/fields/<%= h(field.id) %>/edit" title="Edit field" aria-label="Edit field <%= h(field.label) %>"><i class="fa fa-edit" aria-hidden="true"></i></a>
+              <%= erb :'shared/delete_confirmation', layout: false, locals: {
                 action: "/exercises/#{@form_id}/fields/#{field.id}/delete",
                 dialog_id: "delete-field-#{field.id}",
                 kind: 'question',
@@ -39,7 +39,7 @@
       </table>
 
       <details>
-        <summary class="button"><i class="fa fa-comment"></i> Complete and be ready for answers</summary>
+        <summary class="button"><i class="fa fa-comment" aria-hidden="true"></i> Complete and be ready for answers</summary>
         <form action="/exercises/<%= h(@form_id) %>/complete" method="post">
           <p>Are you sure? You will no longer be able to edit this exercise.</p>
           <button type="submit">Confirm</button>
@@ -48,8 +48,8 @@
     </section>
 
     <section class="column">
-      <h1>New Field</h1>
-      <%= erb :validation_message, layout: false %>
+      <h1>New field</h1>
+      <%= erb :'shared/validation_message', layout: false %>
       <form action="/exercises/<%= h(@form_id) %>/fields" method="post" class="field-editor">
         <div class="field">
           <label for="field_label">Label</label>
@@ -57,7 +57,7 @@
         </div>
 
         <div class="field">
-          <label for="field_value_kind">Value kind</label>
+          <label for="field_value_kind">Answer type</label>
           <select name="field[value_kind]" id="field_value_kind">
             <% FIELD_TYPES.each do |kind| %>
               <option<%= ' selected="selected"' if kind == @field_values[:type] %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option>
@@ -75,7 +75,7 @@
         </div>
 
         <div class="actions">
-          <input type="submit" value="Create Field" />
+          <input type="submit" value="Create field" />
         </div>
       </form>
     </section>

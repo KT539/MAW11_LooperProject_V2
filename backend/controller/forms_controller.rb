@@ -1,36 +1,36 @@
 class FormsController < ParentController
   get '/exercises' do
     @forms_by_status = Form.all.group_by { |form| form.status }
-    erb :'exercises.html'
+    erb :'exercises/index.html'
   end
 
   get '/exercises/new' do
-    erb :'new.html'
+    erb :'exercises/new.html'
   end
 
   get '/exercises/answering' do
     @answering_forms = Form.all.select { |form| form.answering? }
-    erb :'answering.html'
+    erb :'exercises/answering.html'
   end
 
   # Conserve les liens présents dans les onglets ouverts avant le renommage.
   get '/exercises/:form_id/input' do
-    redirect "/exercises/#{params[:form_id]}/fulfillments/new", 301
+    redirect "/exercises/#{params[:form_id]}/takes/new", 301
   end
 
-  get '/exercises/:form_id/fulfillments/new' do
-    form = find_form_with_status!('Answering', message: 'Exercice indisponible pour les réponses.')
-    render_answer_form(form)
+  get '/exercises/:form_id/takes/new' do
+    form = find_form_with_status!('Answering', message: 'This exercise is closed for submissions.')
+    render_take_form(form)
   end
 
-  post '/exercises/:form_id/fulfillments' do
-    form = find_form_with_status!('Answering', message: 'Exercice indisponible pour les réponses.')
+  post '/exercises/:form_id/takes' do
+    form = find_form_with_status!('Answering', message: 'This exercise is closed for submissions.')
 
     values = params['answers'] || {}
     Answer.create_for_form(form.id, values)
     redirect '/'
   rescue ValidationError => error
-    render_answer_form(form, values: values, error: error)
+    render_take_form(form, values: values, error: error)
   end
 
   get '/exercises/:form_id/results' do
@@ -38,71 +38,71 @@ class FormsController < ParentController
     @form_id = @form.id
     @fields = @form.fields
     @result_rows = @form.result_rows
-    erb :'results.html'
+    erb :'results/index.html'
   end
 
   get '/exercises/:form_id/results/fields/:field_id' do
     @form = find_form_with_status!('Answering', 'Closed')
     @field = find_field!(@form)
     @form_id = @form.id
-    @answer_rows = @form.result_rows.filter_map do |attempt|
-      answer = attempt[:answers][@field.id]
-      { attempt_id: attempt[:id], date: attempt[:date], answer: answer } if answer
+    @answer_rows = @form.result_rows.filter_map do |take|
+      answer = take[:answers][@field.id]
+      { take_id: take[:id], date: take[:date], answer: answer } if answer
     end
-    erb :'field_results.html'
+    erb :'results/field.html'
   end
 
-  get '/exercises/:form_id/results/:attempt_id/edit' do
+  get '/exercises/:form_id/takes/:take_id/edit' do
     @form = find_form!
-    halt 404, 'Modification indisponible : exercice clôturé.' unless @form.answering?
+    halt 404, 'This exercise is closed for editing.' unless @form.answering?
 
-    attempt_id = params[:attempt_id].to_s
-    halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
+    take_id = params[:take_id].to_s
+    halt 404, 'Take not found.' unless take_id.match?(/\A\d+\z/)
 
-    attempt = find_attempt(@form, attempt_id)
-    halt 404, 'Tentative introuvable.' unless attempt
+    take = find_take(@form, take_id)
+    halt 404, 'Take not found.' unless take
 
-    render_answer_form(@form, attempt: attempt)
+    render_take_form(@form, take: take)
   end
 
-  post '/exercises/:form_id/results/:attempt_id/edit' do
+  post '/exercises/:form_id/takes/:take_id/update' do
     form = find_form!
-    halt 404, 'Modification indisponible : exercice clôturé.' unless form.answering?
+    halt 404, 'This exercise is closed for editing.' unless form.answering?
 
-    attempt_id = params[:attempt_id].to_s
-    halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
+    take_id = params[:take_id].to_s
+    halt 404, 'Take not found.' unless take_id.match?(/\A\d+\z/)
 
     values = params['answers'] || {}
-    Answer.update_attempt(form.id, attempt_id, values)
-    redirect "/exercises/#{form.id}/results/#{attempt_id}"
+    Answer.update_take(form.id, take_id, values)
+    redirect "/exercises/#{form.id}/takes/#{take_id}"
   rescue ValidationError => error
     current_form = Form.find(form.id)
-    attempt = find_attempt(current_form, attempt_id) if current_form&.answering?
-    raise unless attempt
+    take = find_take(current_form, take_id) if current_form&.answering?
+    raise unless take
 
-    render_answer_form(current_form, attempt: attempt, values: values, error: error)
+    render_take_form(current_form, take: take, values: values, error: error)
   end
 
-  get '/exercises/:form_id/results/:attempt_id' do
+  get '/exercises/:form_id/takes/:take_id' do
     @form = find_form_with_status!('Answering', 'Closed')
-    attempt_id = params[:attempt_id].to_s
-    halt 404, 'Tentative introuvable.' unless attempt_id.match?(/\A\d+\z/)
+    take_id = params[:take_id].to_s
+    halt 404, 'Take not found.' unless take_id.match?(/\A\d+\z/)
 
-    @attempt = find_attempt(@form, attempt_id)
-    halt 404, 'Tentative introuvable.' unless @attempt
+    @take = find_take(@form, take_id)
+    halt 404, 'Take not found.' unless @take
 
     @form_id = @form.id
     @fields = @form.fields
-    erb :'attempt_results.html'
+    erb :'takes/show.html'
   end
 
-  post '/traitement' do
+  post '/exercises' do
     exercise = params['exercise']
     @exercise_title = exercise['title'] if exercise.is_a?(Hash)
     form = Form.create(@exercise_title)
     redirect "/exercises/#{form.id}/fields"
   rescue ValidationError => error
-    render_validation_error(error, :'new.html')
+    render_validation_error(error, :'exercises/new.html')
   end
 
   post '/exercises/:form_id/complete' do
@@ -117,7 +117,7 @@ class FormsController < ParentController
     redirect '/exercises'
   end
 
-  post '/exercises/:form_id/closed' do
+  post '/exercises/:form_id/close' do
     form = find_form_with_status!('Answering')
     form.update_status('Closed')
     redirect '/exercises'
@@ -125,19 +125,19 @@ class FormsController < ParentController
 
   private
 
-  def find_attempt(form, attempt_id)
-    form.result_rows.find { |row| row[:id].to_s == attempt_id }
+  def find_take(form, take_id)
+    form.result_rows.find { |row| row[:id].to_s == take_id }
   end
 
-  def render_answer_form(form, attempt: nil, values: nil, error: nil)
+  def render_take_form(form, take: nil, values: nil, error: nil)
     @form = form
     @form_id = form.id
-    @attempt = attempt
+    @take = take
     @fields = form.fields
     @answer_values = values.is_a?(Hash) ? values : {}
-    if values.nil? && attempt
+    if values.nil? && take
       @answer_values = @fields.to_h do |field|
-        answer = attempt[:answers][field.id]
+        answer = take[:answers][field.id]
         value = field.single_line_list? ? answer&.list_values(field.nb_input) : answer&.answer_content
         [field.id.to_s, value]
       end
@@ -147,12 +147,12 @@ class FormsController < ParentController
       [field.id, Answer.list_text_limit(field.nb_input)]
     end
     @list_errors = {}
-    template = attempt ? :'answer_update.html' : :'fulfillments_new.html'
+    template = take ? :'takes/edit.html' : :'takes/new.html'
 
     if error.is_a?(Answer::ListLengthError)
       @list_errors = error.overflows.transform_values do |excess|
-        characters = excess == 1 ? 'caractère' : 'caractères'
-        "Retirez #{excess} #{characters} de cette liste. La limite de 2 000 caractères inclut les repères et les séparateurs."
+        characters = excess == 1 ? 'character' : 'characters'
+        "Remove #{excess} #{characters} from this list. The 2,000-character limit includes labels and separators."
       end
       status 422
     elsif error

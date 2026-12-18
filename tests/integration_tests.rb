@@ -4,7 +4,11 @@ class ExerciseIntegrationTest < IntegrationTest
 
 
   def test_full_exercise_lifecycle
-    post '/traitement', exercise: { title: 'Géographie' }
+    get '/exercises/new'
+    assert last_response.ok?
+    assert_includes last_response.body, 'action="/exercises"'
+
+    post '/exercises', exercise: { title: 'Géographie' }
     assert last_response.redirect?
     form = Form.all.last
     assert_equal 'Géographie', form.name
@@ -14,17 +18,40 @@ class ExerciseIntegrationTest < IntegrationTest
     follow_redirect!
     assert last_response.ok?
     assert_includes last_response.body, 'Capitale de la Suisse'
+    assert_match(%r{<td[^>]*>\s*Single line text\s*</td>}, last_response.body)
 
     post "/exercises/#{form.id}/complete"
     assert_equal 'Answering', Form.find(form.id).status
 
     field = Form.find(form.id).fields.first
-    post "/exercises/#{form.id}/fulfillments", answers: { field.id.to_s => 'Berne' }
+    exercise_path = "/exercises/#{form.id}"
+    get '/exercises/answering'
+    assert last_response.ok?
+    assert_includes last_response.body, %(href="#{exercise_path}/takes/new")
+
+    get "#{exercise_path}/input"
+    assert_equal 301, last_response.status
+    assert_equal "#{exercise_path}/takes/new", URI(last_response.location).path
+    follow_redirect!
+    assert last_response.ok?
+    assert_includes last_response.body, %(action="#{exercise_path}/takes")
+
+    post "#{exercise_path}/takes", answers: { field.id.to_s => 'Berne' }
     assert last_response.redirect?
+    assert_equal '/', URI(last_response.location).path
 
     answer = Answer.all_for_form(form.id).first
     assert_equal 'Berne', answer.answer_content
     assert_equal field.id, answer.field_id
+
+    get '/exercises'
+    assert last_response.ok?
+    assert_includes last_response.body, %(action="#{exercise_path}/close")
+
+    post "#{exercise_path}/close"
+    assert last_response.redirect?
+    assert_equal '/exercises', URI(last_response.location).path
+    assert_equal 'Closed', Form.find(form.id).status
   end
 
 
@@ -33,21 +60,25 @@ class ExerciseIntegrationTest < IntegrationTest
     field = form.fields.first
     Answer.create_for_form(form.id, field.id.to_s => '1515')
 
+    take_id = form.result_rows.first[:id]
+    take_path = "/exercises/#{form.id}/takes/#{take_id}"
     get "/exercises/#{form.id}/results"
     assert last_response.ok?
     assert_includes last_response.body, 'Année de la bataille de Marignan'
-    refute_includes last_response.body, 'Aucune réponse enregistrée'
+    refute_includes last_response.body, 'No answers have been recorded for this exercise.'
     assert_includes last_response.body, "/exercises/#{form.id}/results/fields/#{field.id}"
+    assert_includes last_response.body, %(href="#{take_path}")
 
-    attempt_id = form.result_rows.first[:id]
-    get "/exercises/#{form.id}/results/#{attempt_id}"
+    get take_path
     assert last_response.ok?
     assert_includes last_response.body, '1515'
+    assert_includes last_response.body, %(href="#{take_path}/edit")
 
     get "/exercises/#{form.id}/results/fields/#{field.id}"
     assert last_response.ok?
     assert_includes last_response.body, 'Année de la bataille de Marignan'
     assert_includes last_response.body, '1515'
+    assert_includes last_response.body, %(href="#{take_path}")
   end
 
 
@@ -58,9 +89,9 @@ class ExerciseIntegrationTest < IntegrationTest
     pages = [
       ['/', 200, 'dashboard', 'Take an exercise'],
       ['/exercises', 200, 'heading results', 'Delete exercise?'],
-      ["#{exercise_path}/fields", 200, 'heading managing', 'Create Field'],
+      ["#{exercise_path}/fields", 200, 'heading managing', 'Create field'],
       ["/exercises/#{answering_form.id}/results", 200, 'heading results', 'Question'],
-      ['/missing-page', 404, 'heading error', 'Erreur 404']
+      ['/missing-page', 404, 'heading error', '404 Page not found']
     ]
 
     pages.each do |path, status, header_class, text|
@@ -90,8 +121,8 @@ class ExerciseIntegrationTest < IntegrationTest
       insert_take.execute(datetime, form.id)
       take_id = DB.last_id
       insert_answer.execute('Réponse', take_id, field.id)
-      attempt_path = "#{results_path}/#{take_id}"
-      paths = [results_path, "#{results_path}/fields/#{field.id}", attempt_path, "#{attempt_path}/edit"]
+      take_path = "/exercises/#{form.id}/takes/#{take_id}"
+      paths = [results_path, "#{results_path}/fields/#{field.id}", take_path, "#{take_path}/edit"]
 
       paths.each do |path|
         get path
@@ -111,39 +142,42 @@ class ExerciseIntegrationTest < IntegrationTest
     path = "/exercises/#{form.id}"
     values = { list.id.to_s => ['a' * 1000, 'b' * 1000], comment.id.to_s => 'Texte conservé' }
 
-    get "#{path}/fulfillments/new"
+    get "#{path}/takes/new"
     assert last_response.ok?
     assert_equal 2, last_response.body.scan('maxlength="1991"').length
 
-    post "#{path}/fulfillments", answers: values
+    post "#{path}/takes", answers: values
     assert_equal 422, last_response.status
-    assert_includes last_response.body, 'Retirez 9 caractères de cette liste.'
+    assert_includes last_response.body, 'Remove 9 characters from this list.'
     values.fetch(list.id.to_s).each { |value| assert_includes last_response.body, %(value="#{value}") }
     assert_includes last_response.body, 'Texte conservé'
     assert_equal 0, count('answers')
 
     accepted_values = values.merge(list.id.to_s => ['a' * 1500, 'b' * 491])
-    post "#{path}/fulfillments", answers: accepted_values
+    post "#{path}/takes", answers: accepted_values
     assert last_response.redirect?
-    attempt = form.result_rows.first
-    list_answer = attempt.fetch(:answers).fetch(list.id)
+    take = form.result_rows.first
+    list_answer = take.fetch(:answers).fetch(list.id)
     assert_equal 2000, list_answer.answer_content.length
     assert_equal accepted_values.fetch(list.id.to_s), list_answer.list_values(2)
 
-    edit_path = "#{path}/results/#{attempt.fetch(:id)}/edit"
-    get edit_path
+    take_path = "#{path}/takes/#{take.fetch(:id)}"
+    update_path = "#{take_path}/update"
+    get "#{take_path}/edit"
     assert last_response.ok?
+    assert_includes last_response.body, %(action="#{update_path}")
     assert_equal 2, last_response.body.scan('maxlength="1991"').length
-    post edit_path, answers: values
+    post update_path, answers: values
     assert_equal 422, last_response.status
-    assert_includes last_response.body, 'Enregistrer les modifications'
-    assert_includes last_response.body, 'Retirez 9 caractères de cette liste.'
+    assert_includes last_response.body, 'Save changes'
+    assert_includes last_response.body, 'Remove 9 characters from this list.'
     values.fetch(list.id.to_s).each { |value| assert_includes last_response.body, %(value="#{value}") }
     assert_equal list_answer.answer_content, form.result_rows.first.fetch(:answers).fetch(list.id).answer_content
 
     edited_values = values.merge(list.id.to_s => ['', 'x' * 1991])
-    post edit_path, answers: edited_values
+    post update_path, answers: edited_values
     assert last_response.redirect?
+    assert_equal take_path, URI(last_response.location).path
     assert_equal 2, count('answers')
     edited_answer = form.result_rows.first.fetch(:answers).fetch(list.id)
     assert_equal 2000, edited_answer.answer_content.length
@@ -151,11 +185,37 @@ class ExerciseIntegrationTest < IntegrationTest
   end
 
 
+  def test_results_classify_lists_by_entered_content
+    form = create_form('List results')
+    list = Field.create('List of ten', 'single_line_list', form.id, 10)
+    exercise_path = "/exercises/#{form.id}"
+    post "#{exercise_path}/complete"
+    assert last_response.redirect?
+    assert_equal 'Answering', Form.find(form.id).status
+    cases = {
+      'No answer' => [],
+      'Short answer' => Array.new(9, '') + ['é' * 100],
+      'Long answer' => Array.new(9, '') + ['é' * 101]
+    }
+
+    cases.each do |label, values|
+      post "#{exercise_path}/takes", answers: { list.id.to_s => values }
+      assert last_response.redirect?, label
+    end
+
+    get "#{exercise_path}/results"
+    assert last_response.ok?
+    assert_equal cases.keys, last_response.body.scan(/aria-label="(No answer|Short answer|Long answer)"/).flatten
+    assert_equal 'a)  / b)  / c)  / d)  / e)  / f)  / g)  / h)  / i)  / j) ',
+                 form.result_rows.first.fetch(:answers).fetch(list.id).answer_content
+  end
+
+
   def test_invalid_title_keeps_the_title_and_shows_the_validation_message
     title = '<Titre>' + 'x' * 24
 
-    post '/traitement', exercise: { title: title }
-    assert_validation_message 'Le titre ne doit pas dépasser 30 caractères.'
+    post '/exercises', exercise: { title: title }
+    assert_validation_message 'The title must be 30 characters or fewer.'
     assert_input_value 'exercise[title]', title
     assert_page_layout 'heading managing'
     assert_equal 0, count('forms')
@@ -167,7 +227,7 @@ class ExerciseIntegrationTest < IntegrationTest
     fields_path = "/exercises/#{form.id}/fields"
 
     post fields_path, field: { label: '   ', value_kind: 'single_line_list', nb_input: '4' }
-    assert_validation_message 'Veuillez saisir un libellé.'
+    assert_validation_message 'Enter a label.'
     assert_input_value 'field[label]', '   '
     assert_selected_option 'single_line_list'
     assert_selected_option '4'
@@ -177,7 +237,7 @@ class ExerciseIntegrationTest < IntegrationTest
     label = '<Question>' + 'x' * 41
 
     post "#{fields_path}/#{field.id}/update", field: { label: label, value_kind: 'single_line_list', nb_input: '7' }
-    assert_validation_message 'Le libellé ne doit pas dépasser 50 caractères.'
+    assert_validation_message 'The label must be 50 characters or fewer.'
     assert_input_value 'field[label]', label
     assert_selected_option 'single_line_list'
     assert_selected_option '7'
@@ -195,32 +255,33 @@ class ExerciseIntegrationTest < IntegrationTest
     note_value = "Texte <conservé>\n#{'n' * Answer::MAX_CONTENT_LENGTH}"
     values = { list.id.to_s => list_values, note.id.to_s => note_value }
 
-    post "#{path}/fulfillments", answers: values
-    assert_validation_message 'Une réponse ne doit pas dépasser 2000 caractères.'
+    post "#{path}/takes", answers: values
+    assert_validation_message 'An answer must be 2000 characters or fewer.'
     list_values.each { |value| assert_input_value("answers[#{list.id}][]", value) }
     assert_includes last_response.body, Rack::Utils.escape_html(note_value)
     assert_equal 0, count('answers')
 
-    post "#{path}/fulfillments", answers: { list.id.to_s => %w[cat dog], note.id.to_s => 'Contexte initial' }
+    post "#{path}/takes", answers: { list.id.to_s => %w[cat dog], note.id.to_s => 'Contexte initial' }
     assert last_response.redirect?
-    attempt = form.result_rows.first
-    before = attempt.fetch(:answers).transform_values(&:answer_content)
-    edit_path = "#{path}/results/#{attempt.fetch(:id)}/edit"
+    take = form.result_rows.first
+    before = take.fetch(:answers).transform_values(&:answer_content)
+    take_path = "#{path}/takes/#{take.fetch(:id)}"
+    update_path = "#{take_path}/update"
     updated_note = "Brouillon <modifié>\n#{'m' * Answer::MAX_CONTENT_LENGTH}"
 
-    get edit_path
+    get "#{take_path}/edit"
     assert last_response.ok?
     %w[cat dog].each { |value| assert_input_value("answers[#{list.id}][]", value) }
 
-    post edit_path, answers: values.merge(note.id.to_s => updated_note)
-    assert_validation_message 'Une réponse ne doit pas dépasser 2000 caractères.'
+    post update_path, answers: values.merge(note.id.to_s => updated_note)
+    assert_validation_message 'An answer must be 2000 characters or fewer.'
     list_values.each { |value| assert_input_value("answers[#{list.id}][]", value) }
     assert_includes last_response.body, Rack::Utils.escape_html(updated_note)
     assert_equal 2, count('answers')
     assert_equal before, form.result_rows.first.fetch(:answers).transform_values(&:answer_content)
 
     corrected_note = 'Brouillon <corrigé>'
-    post edit_path, answers: { list.id.to_s => %w[chat chien], note.id.to_s => corrected_note }
+    post update_path, answers: { list.id.to_s => %w[chat chien], note.id.to_s => corrected_note }
     assert last_response.redirect?
     assert_equal 2, count('answers')
     assert_equal corrected_note, form.result_rows.first.fetch(:answers).fetch(note.id).answer_content
@@ -231,7 +292,7 @@ class ExerciseIntegrationTest < IntegrationTest
     form = create_form('Sans question')
 
     post "/exercises/#{form.id}/complete"
-    assert_validation_message "Ajoutez au moins un champ avant de publier l'exercice."
+    assert_validation_message "Add at least one question before publishing the exercise."
     assert_match(%r{<header class="heading error">.*?src="/assets/logo\.png".*?</header>}m, last_response.body)
     assert_equal 'Building', Form.find(form.id).status
   end
@@ -242,12 +303,12 @@ class ExerciseIntegrationTest < IntegrationTest
     fields_path = "/exercises/#{form.id}/fields"
 
     post "/exercises/#{form.id}/complete", {}, 'HTTP_REFERER' => "http://example.org#{fields_path}"
-    assert_validation_message "Ajoutez au moins un champ avant de publier l'exercice."
+    assert_validation_message "Add at least one question before publishing the exercise."
     assert_includes last_response.body, %(href="#{fields_path}")
 
     post "/exercises/#{form.id}/complete", {}, 'HTTP_REFERER' => '//evil.example/page'
     refute_includes last_response.body, 'evil.example'
-    refute_includes last_response.body, 'page précédente'
+    refute_includes last_response.body, 'Go back'
   end
 
 
@@ -257,7 +318,7 @@ class ExerciseIntegrationTest < IntegrationTest
     closed = create_form('Fermé', 'Closed', ['Question'])
 
     [building, closed].each do |form|
-      post "/exercises/#{form.id}/fulfillments", answers: { form.fields.first.id.to_s => 'Réponse' }
+      post "/exercises/#{form.id}/takes", answers: { form.fields.first.id.to_s => 'Réponse' }
       assert_equal 404, last_response.status, "réponse acceptée pour un exercice #{form.status}"
     end
     assert_equal 0, count('answers')
@@ -285,11 +346,11 @@ class ExerciseIntegrationTest < IntegrationTest
 
     get '/exercises/999/results'
     assert_equal 404, last_response.status
-    assert_includes last_response.body, 'Exercice introuvable.'
+    assert_includes last_response.body, 'Exercise not found.'
 
     get '/adresse-inconnue'
     assert_equal 404, last_response.status
-    assert_includes last_response.body, "La page demandée n&#39;existe pas."
+    assert_includes last_response.body, "The requested page does not exist."
 
     get '/exercises/abc/fields'
     assert_equal 404, last_response.status
@@ -299,7 +360,7 @@ class ExerciseIntegrationTest < IntegrationTest
 
     get "/exercises/#{form.id}/fields/#{other_field.id}/edit", {}, 'HTTP_REFERER' => "http://example.org/exercises/#{form.id}/fields"
     assert_equal 404, last_response.status
-    assert_includes last_response.body, 'Champ introuvable.'
+    assert_includes last_response.body, 'Question not found.'
     assert_includes last_response.body, %(href="/exercises/#{form.id}/fields")
 
     post "/exercises/#{form.id}/fields/#{other_field.id}/update", field: { label: 'Piratée', value_kind: 'single_line' }
@@ -375,7 +436,7 @@ class ExerciseIntegrationTest < IntegrationTest
     assert_equal %w[cat dog], first_take[:answers].values.map(&:answer_content)
     assert_equal %w[kat hond], second_take[:answers].values.map(&:answer_content)
 
-    post "/exercises/#{form.id}/results/#{second_take[:id]}/edit", answers: { cat => 'katze', dog => 'hund' }
+    post "/exercises/#{form.id}/takes/#{second_take[:id]}/update", answers: { cat => 'katze', dog => 'hund' }
     assert last_response.redirect?
 
     rows = form.result_rows.to_h { |row| [row[:id], row[:answers].values.map(&:answer_content)] }
@@ -391,10 +452,10 @@ class ExerciseIntegrationTest < IntegrationTest
     Answer.create_for_form(other_form.id, other_form.fields.first.id.to_s => 'Réponse B')
     other_take_id = other_form.result_rows.first[:id]
 
-    get "/exercises/#{form.id}/results/#{other_take_id}"
+    get "/exercises/#{form.id}/takes/#{other_take_id}"
     assert_equal 404, last_response.status
 
-    post "/exercises/#{form.id}/results/#{other_take_id}/edit", answers: { form.fields.first.id.to_s => 'Piratée' }
+    post "/exercises/#{form.id}/takes/#{other_take_id}/update", answers: { form.fields.first.id.to_s => 'Piratée' }
     assert_equal 422, last_response.status
     assert_equal ['Réponse B'], other_form.result_rows.first[:answers].values.map(&:answer_content)
   end
@@ -408,7 +469,7 @@ class ExerciseIntegrationTest < IntegrationTest
     statuses = 8.times.map do |index|
       Thread.new do
         Rack::MockRequest.new(app).post(
-          "/exercises/#{form.id}/fulfillments",
+          "/exercises/#{form.id}/takes",
           params: { answers: { field_id => "Réponse #{index}" } }
         ).status
       end
@@ -444,6 +505,8 @@ class ExerciseIntegrationTest < IntegrationTest
       assert_equal 1, body.scan(/<#{tag}(?:\s|>)/i).size, "Expected a single #{tag} element"
     end
     assert_equal 1, body.scan(%r{href="/assets/style\.css"}).size
+    assert_includes body, '<html lang="en">'
+    assert_includes body, '<meta name="viewport" content="width=device-width, initial-scale=1" />'
     header = body[%r{<header\b[^>]*>.*?</header>}m]
     assert_includes header, %(class="#{header_class}")
     assert_match(%r{<img\b[^>]*\bsrc="/assets/logo\.png"}, header)

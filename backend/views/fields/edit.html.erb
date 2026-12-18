@@ -2,14 +2,14 @@
   @page = {
     header: 'heading managing',
     prefix: 'Exercise: ',
-    label: 'Retour',
+    label: 'Back to fields',
     href: "/exercises/#{@form_id}/fields"
   }
 %>
 
 <main class="container">
-  <h1>Editing Field</h1>
-  <%= erb :validation_message, layout: false %>
+  <h1>Edit field</h1>
+  <%= erb :'shared/validation_message', layout: false %>
 
   <form action="/exercises/<%= h(@form_id) %>/fields/<%= h(@field_id) %>/update" method="post" class="field-editor">
     <div class="field">
@@ -18,7 +18,7 @@
     </div>
 
     <div class="field">
-      <label for="field_value_kind">Value kind</label>
+      <label for="field_value_kind">Answer type</label>
       <select name="field[value_kind]" id="field_value_kind">
         <% FIELD_TYPES.each do |kind| %>
           <option<%= ' selected="selected"' if kind == @field_values[:type] %> value="<%= h(kind) %>"><%= h(FIELD_TYPE_LABELS[kind]) %></option>
@@ -36,7 +36,7 @@
     </div>
 
     <div class="actions">
-      <input type="submit" value="Update Field" />
+      <input type="submit" value="Save field" />
     </div>
   </form>
 </main>

@@ -1,12 +1,13 @@
 class Answer
   MAX_CONTENT_LENGTH = 2000
+  LONG_CONTENT_THRESHOLD = 100
 
   class ListLengthError < ValidationError
     attr_reader :overflows
 
     def initialize(overflows)
       @overflows = overflows
-      super("Une liste dépasse la limite de #{MAX_CONTENT_LENGTH} caractères.")
+      super("A list exceeds the #{MAX_CONTENT_LENGTH}-character limit.")
     end
   end
 
@@ -23,6 +24,7 @@ class Answer
     @take_datetime = attributes['take_datetime']
     @answer_content = attributes['answer_content']
     @status = attributes['status']
+    @status = list_status(attributes.fetch('nb_input')) if attributes['field_type'] == 'single_line_list'
   end
 
   def self.all_for_form(form_id)
@@ -35,23 +37,15 @@ class Answer
       WHERE takes.form_id = ?
       ORDER BY takes.take_datetime, takes.id, answers.field_id
     SQL
-    rows.map do |row|
-      # Le gabarit seul est une réponse vide, même si la chaîne contient ses repères.
-      if row['field_type'] == 'single_line_list'
-        content_without_spaces = row['answer_content'].to_s.gsub(/[[:space:]]+/, '')
-        empty_template = format_list([], row.fetch('nb_input')).delete(' ')
-        row['status'] = 'empty' if content_without_spaces == empty_template
-      end
-      Answer.new(row)
-    end
+    rows.map { |row| Answer.new(row) }
   end
 
   def self.validate_values!(fields, values)
-    raise ValidationError, 'Réponses invalides.' unless values.is_a?(Hash)
+    raise ValidationError, 'Invalid answers.' unless values.is_a?(Hash)
 
     field_ids = fields.map { |field| field.id.to_s }
 
-    raise ValidationError, 'Question invalide pour cet exercice.' unless (values.keys - field_ids).empty?
+    raise ValidationError, 'Invalid question for this exercise.' unless (values.keys - field_ids).empty?
 
     overflows = {}
     responses = fields.map do |field|
@@ -60,7 +54,7 @@ class Answer
 
       if content.length > MAX_CONTENT_LENGTH
         unless field.single_line_list?
-          raise ValidationError, "Une réponse ne doit pas dépasser #{MAX_CONTENT_LENGTH} caractères."
+          raise ValidationError, "An answer must be #{MAX_CONTENT_LENGTH} characters or fewer."
         end
 
         overflows[field.id] = content.length - MAX_CONTENT_LENGTH
@@ -79,13 +73,13 @@ class Answer
       lines = value.is_a?(Array) ? value : [value].compact
       unless lines.length <= field.nb_input &&
              lines.all? { |line| line.is_a?(String) && !line.match?(/[\r\n]/) }
-        raise ValidationError, 'Liste de réponses invalide.'
+        raise ValidationError, 'Invalid list of answers.'
       end
 
       return format_list(lines, field.nb_input)
     end
 
-    raise ValidationError, 'Réponse invalide.' unless value.nil? || value.is_a?(String)
+    raise ValidationError, 'Invalid answer.' unless value.nil? || value.is_a?(String)
 
     value.to_s
   end
@@ -132,7 +126,7 @@ class Answer
     end
   end
 
-  def self.update_attempt(form_id, take_id, values)
+  def self.update_take(form_id, take_id, values)
     DB.query('START TRANSACTION')
     begin
       # Vérification du statut de l'exercice
@@ -140,12 +134,12 @@ class Answer
         'SELECT status FROM forms WHERE id = ? FOR UPDATE'
       ).execute(form_id).first
 
-      raise ValidationError, 'Exercice introuvable.' unless form_row
-      raise ValidationError, 'Cet exercice est clôturé : modification interdite.' unless form_row['status'] == 'Answering'
+      raise ValidationError, 'Exercise not found.' unless form_row
+      raise ValidationError, 'This exercise is closed for editing.' unless form_row['status'] == 'Answering'
 
       # La tentative doit appartenir à cet exercice
       take_row = DB.prepare('SELECT id FROM takes WHERE id = ? AND form_id = ?').execute(take_id, form_id).first
-      raise ValidationError, 'Tentative introuvable.' unless take_row
+      raise ValidationError, 'Take not found.' unless take_row
 
       fields = Field.all_for_form(form_id)
       responses = validate_values!(fields, values)
@@ -197,6 +191,16 @@ class Answer
     return if empty? && @answer_content.to_s.match?(/\A[[:space:]]*\z/)
 
     @answer_content
+  end
+
+  private
+
+  def list_status(input_count)
+    values = list_values(input_count)
+    return 'empty' if values.all? { |value| value.match?(/\A[[:space:]]*\z/) }
+    return 'answered_long' if values.sum(&:length) > LONG_CONTENT_THRESHOLD
+
+    'answered'
   end
 end
 

@@ -26,7 +26,7 @@ Le projet est développé en **Ruby avec Sinatra**, utilise une base de données
 - Liste des exercices regroupés par statut.
 - Saisie et enregistrement des réponses pour les exercices au statut `Answering`, y compris les réponses laissées vides.
 - Consultation des résultats des exercices `Answering` et `Closed`, sous forme d'un tableau par soumission et par question.
-- Affichage d'indicateurs distinguant les réponses vides, courtes et longues (plus de 100 caractères).
+- Affichage d'indicateurs distinguant les réponses vides, courtes et longues (plus de 100 caractères saisis, hors repères et séparateurs des listes).
 - Validation des données saisies et stockage dans MySQL.
 
 

@@ -25,9 +25,9 @@ class Field
     label = label.to_s.strip
     type = type.to_s.strip
 
-    raise ValidationError, 'Veuillez saisir un libellé.' if label.empty?
-    raise ValidationError, 'Le libellé ne doit pas dépasser 50 caractères.' if label.length > 50
-    raise ValidationError, 'Type de valeur invalide.' unless FIELD_TYPES.include?(type)
+    raise ValidationError, 'Enter a label.' if label.empty?
+    raise ValidationError, 'The label must be 50 characters or fewer.' if label.length > 50
+    raise ValidationError, 'Invalid question type.' unless FIELD_TYPES.include?(type)
   end
 
   def self.validated_input_count(type, value)
@@ -35,7 +35,7 @@ class Field
 
     count = Integer((value || 1).to_s, 10, exception: false)
     unless (1..MAX_LIST_INPUTS).cover?(count)
-      raise ValidationError, "Le nombre de champs de saisie doit être compris entre 1 et #{MAX_LIST_INPUTS}."
+      raise ValidationError, "The number of inputs must be between 1 and #{MAX_LIST_INPUTS}."
     end
     count
   end

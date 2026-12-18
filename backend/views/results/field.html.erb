@@ -1,7 +1,7 @@
 <%
   @page = {
     header: 'heading results field-results-header',
-    title: "Réponses — #{@field.label}",
+    title: "Answers — #{@field.label}",
     prefix: 'Exercise: ',
     label: @form.name,
     href: "/exercises/#{@form_id}/results",
@@ -13,9 +13,9 @@
   <h1><%= h(@field.label) %></h1>
 
   <% if @answer_rows.empty? %>
-    <p>Aucune réponse enregistrée pour cette question.</p>
+    <p>No answers have been recorded for this question.</p>
   <% else %>
-    <table class="field-results-table" aria-label="Réponses à la question">
+    <table class="field-results-table" aria-label="Answers to this question">
       <thead>
         <tr>
           <th scope="col">Take</th>
@@ -27,7 +27,7 @@
           <% answer = row[:answer] %>
           <tr>
             <th scope="row">
-              <a href="/exercises/<%= h(@form_id) %>/results/<%= h(row[:attempt_id]) %>"><%= h(format_local_datetime(row[:date])) %></a>
+              <a href="/exercises/<%= h(@form_id) %>/takes/<%= h(row[:take_id]) %>"><%= h(format_local_datetime(row[:date])) %></a>
             </th>
             <td><%= h(answer.detail_content) %></td>
           </tr>

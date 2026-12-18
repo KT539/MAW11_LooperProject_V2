@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <% page = @page || {} %>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title><%= h(page.fetch(:title, 'ExerciseLooper')) %></title>
   <link rel="stylesheet" href="/assets/style.css" />
 </head>
@@ -10,15 +11,15 @@
   <header class="<%= h(page[:header]) %>">
     <section class="container">
       <% if page[:header] == 'dashboard' %>
-        <p><img src="/assets/logo.png" alt="Logo" /></p>
+        <p><img src="/assets/logo.png" alt="" /></p>
         <h1>Exercise<br>Looper</h1>
       <% else %>
-        <a href="/"><img src="/assets/logo.png" alt="Accueil" /></a>
+        <a href="/"><img src="/assets/logo.png" alt="Home" /></a>
         <% if page[:label] %>
           <span class="exercise-label">
             <%= h(page[:prefix]) %>
             <% if page[:href] %>
-              <a href="<%= h(page[:href]) %>"<% if page[:results_link] %> class="attempt-results-link" title="Retour aux résultats"<% end %>><%= h(page[:label]) %></a>
+              <a href="<%= h(page[:href]) %>"<% if page[:results_link] %> class="results-link" title="Back to results"<% end %>><%= h(page[:label]) %></a>
             <% elsif page[:emphasis] %>
               <strong><%= h(page[:label]) %></strong>
             <% else %>

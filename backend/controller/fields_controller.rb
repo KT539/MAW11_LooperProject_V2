@@ -53,7 +53,7 @@ class FieldsController < ParentController
     @fields = form.fields
     @field_values ||= { label: '', type: FIELD_TYPES.first, nb_input: 1 }
 
-    error ? render_validation_error(error, :'fields.html') : erb(:'fields.html')
+    error ? render_validation_error(error, :'fields/index.html') : erb(:'fields/index.html')
   end
 
   def render_field_editor(form, field, error: nil)
@@ -61,6 +61,6 @@ class FieldsController < ParentController
     @field_id = field.id
     @field_values ||= { label: field.label, type: field.type, nb_input: field.nb_input }
 
-    error ? render_validation_error(error, :'edit.html') : erb(:'edit.html')
+    error ? render_validation_error(error, :'fields/edit.html') : erb(:'fields/edit.html')
   end
 end

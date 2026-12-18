@@ -24,7 +24,7 @@ class ParentController < Sinatra::Base
     render_validation_error(env.fetch('sinatra.error'))
   end
 
-  def render_validation_error(error, template = :'error422.html')
+  def render_validation_error(error, template = :'errors/422.html')
     @validation_message = error.message
     status 422
     erb template
@@ -40,15 +40,15 @@ class ParentController < Sinatra::Base
 
   def find_form!
     form_id = params[:form_id].to_s
-    halt 404, 'Exercice introuvable.' unless form_id.match?(/\A\d+\z/)
+    halt 404, 'Exercise not found.' unless form_id.match?(/\A\d+\z/)
 
     form = Form.find(form_id)
-    halt 404, 'Exercice introuvable.' unless form
+    halt 404, 'Exercise not found.' unless form
     form
   end
 
   # sends a 404 error if the exercise isn't in an authorized status
-  def find_form_with_status!(*statuses, message: 'Exercice introuvable.')
+  def find_form_with_status!(*statuses, message: 'Exercise not found.')
     form = find_form!
     halt 404, message unless statuses.include?(form.status)
     form
@@ -56,28 +56,28 @@ class ParentController < Sinatra::Base
 
   def find_field!(form)
     field_id = params[:field_id].to_s
-    halt 404, 'Champ introuvable.' unless field_id.match?(/\A\d+\z/)
+    halt 404, 'Question not found.' unless field_id.match?(/\A\d+\z/)
 
     field = Field.find(field_id, form.id)
-    halt 404, 'Champ introuvable.' unless field
+    halt 404, 'Question not found.' unless field
     field
   end
 
-  # shows the message given to halt 404 (e.g. 'Exercice introuvable.'), or a generic one for an unknown address
+  # shows the message given to halt 404 (e.g. 'Exercise not found.'), or a generic one for an unknown address
   not_found do
     status 404
     halt_message = response.body.is_a?(Array) ? response.body.join : ''
-    @error_message = halt_message.empty? ? "La page demandée n'existe pas." : halt_message
+    @error_message = halt_message.empty? ? 'The requested page does not exist.' : halt_message
     @back_path = referer_path
-    erb :'error404.html'
+    erb :'errors/404.html'
   end
 
   # the technical details of the error are never shown to the user
   error 500 do
     status 500
-    @error_message = 'Une erreur inattendue est survenue sur le serveur.'
+    @error_message = 'An unexpected server error occurred.'
     @back_path = referer_path
-    erb :'error500.html'
+    erb :'errors/500.html'
   end
 end
 
